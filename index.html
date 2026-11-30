@@ -179,7 +179,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 'use strict';
 const $=s=>document.querySelector(s);
 const TAU=Math.PI*2;
-const WORLD_R=3200, FOOD_TARGET=2900, SPEED=172, CELL=100, GOFF=WORLD_R+500, GN=Math.ceil(GOFF*2/CELL), MIN_BOOST=12;
+const WORLD_R=6000, FOOD_TARGET=9500, SPEED=172, CELL=100, GOFF=WORLD_R+500, GN=Math.ceil(GOFF*2/CELL), MIN_BOOST=12;
 const rnd=(a,b)=>a+Math.random()*(b-a);
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const angDiff=(a,b)=>{let d=(a-b)%TAU;if(d>Math.PI)d-=TAU;else if(d<-Math.PI)d+=TAU;return d};
@@ -188,9 +188,9 @@ const segsOf=m=>Math.floor(12+5.2*Math.sqrt(m));
 const store={get(k,d){try{const v=localStorage.getItem('noodle_'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('noodle_'+k,JSON.stringify(v))}catch(e){}}};
 
 const DIFF={
-  easy:{label:'Easy',c:'var(--easy)',hex:'#5ac84b',bots:16,think:.30,look:1.0,miss:.2,aggro:0,maxMass:900,boost:.15,desc:'Relaxed bots that often blunder into you.'},
-  normal:{label:'Normal',c:'var(--normal)',hex:'#ffb21e',bots:22,think:.16,look:1.4,miss:.06,aggro:.3,maxMass:1600,boost:.3,desc:'Bots chase food, dodge well and sometimes hunt.'},
-  hard:{label:'Hard',c:'var(--hard)',hex:'#ff5a5a',bots:28,think:.08,look:1.9,miss:0,aggro:.75,maxMass:2600,boost:.5,desc:'Big, hungry bots that try to cut you off.'}
+  easy:{label:'Easy',c:'var(--easy)',hex:'#5ac84b',bots:40,think:.30,look:1.0,miss:.2,aggro:0,maxMass:900,boost:.15,desc:'Relaxed bots that often blunder into you.'},
+  normal:{label:'Normal',c:'var(--normal)',hex:'#ffb21e',bots:55,think:.16,look:1.4,miss:.06,aggro:.3,maxMass:1600,boost:.3,desc:'Bots chase food, dodge well and sometimes hunt.'},
+  hard:{label:'Hard',c:'var(--hard)',hex:'#ff5a5a',bots:70,think:.08,look:1.9,miss:0,aggro:.75,maxMass:2600,boost:.5,desc:'Big, hungry bots that try to cut you off.'}
 };
 const DKEYS=['easy','normal','hard'];
 
@@ -244,9 +244,9 @@ class Grid{constructor(){this.c=Array.from({length:GN*GN},()=>[]);this.used=[]}
 const segGrid=new Grid(),foodGrid=new Grid();
 
 /* ---------- world state ---------- */
-const NAMES=['Zippy','Noodle','Slinky','Wiggles','Pretzel','Sir Hiss','Coil','Spaghetti','Twister','Doodle','Kiwi','Mango','Pixel','Rocket','Shadow','Blaze','Glitch','Nova','Pickle','Taco','Bubbles','Ziggy','Scales','Fang','Echo','Comet','Jelly','Biscuit','Rex','Luna','Turbo','Sprout','Quill','Dash','Lasso','Ramen','Zigzag','Bolt','Squiggle','Mochi','Udon','Fizz','Gummy','Ribbon','Loop','Sushi'];
+const NAMES=['Zippy','Noodle','Slinky','Wiggles','Pretzel','Sir Hiss','Coil','Spaghetti','Twister','Doodle','Kiwi','Mango','Pixel','Rocket','Shadow','Blaze','Glitch','Nova','Pickle','Taco','Bubbles','Ziggy','Scales','Fang','Echo','Comet','Jelly','Biscuit','Rex','Luna','Turbo','Sprout','Quill','Dash','Lasso','Ramen','Zigzag','Bolt','Squiggle','Mochi','Udon','Fizz','Gummy','Ribbon','Loop','Sushi','Pepper','Nacho','Waffle','Bandit','Cobalt','Ember','Frost','Gizmo','Hopper','Inky','Jinx','Karma','Lime','Marble','Nugget','Onyx','Peanut','Quasar','Rusty','Sable','Tinsel','Uno','Velvet','Whisker','Yoyo','Zest','Apollo','Bramble','Cricket','Dynamo','Fable','Goober','Hazel','Igloo','Juniper','Krill','Lollipop','Muffin','Noodlini','Orbit','Pogo','Radar','Snickers','Tango','Volt','Wasabi'];
 let snakes=[],foods=[],natCount=0,player=null,state='menu',dKey=store.get('diff','normal'),D=DIFF[dKey]||DIFF.normal;
-let respawnQ=[],followBot=null,leader=null,kills=0,tAlive=0,deathT=0,deathBy='',time=0,lbT=0,lastRank=1;
+let fgTick=0,respawnQ=[],followBot=null,leader=null,kills=0,tAlive=0,deathT=0,deathBy='',time=0,lbT=0,lastRank=1;
 const cam={x:0,y:0,z:1};
 const settings={steer:store.get('steer','drag'),side:store.get('side','left'),skin:store.get('skin',0)};
 
@@ -431,7 +431,7 @@ function update(dt){
   }
   for(const[A,B]of dead)if(A.alive)kill(A,B);
 
-  foodGrid.clear();for(const f of foods)foodGrid.cell(f.x,f.y).push(f);
+  if(++fgTick%3===0||fgTick<3){foodGrid.clear();for(const f of foods)foodGrid.cell(f.x,f.y).push(f)}
   for(const S of snakes){
     if(!S.alive)continue;const hx=S.hx,hy=S.hy,R=S.r*2.2+30,er=S.r+2,pull=(260+S.r*4)*dt;
     for(let cy=gi(hy-R);cy<=gi(hy+R);cy++)for(let cx=gi(hx-R);cx<=gi(hx+R);cx++)for(const f of foodGrid.c[cy*GN+cx]){
@@ -516,7 +516,7 @@ function render(dt){
     const mr=44,mx=settings.side==='left'?W-mr-18:mr+18,my=H-mr-34;
     ctx.fillStyle='rgba(0,0,0,.35)';ctx.strokeStyle='rgba(255,255,255,.25)';ctx.lineWidth=2;ctx.beginPath();ctx.arc(mx,my,mr,0,TAU);ctx.fill();ctx.stroke();
     const k=mr/WORLD_R;
-    for(const s of snakes){if(!s.alive||s.isP||s.mass<300)continue;ctx.fillStyle=s.skin.main;ctx.globalAlpha=.8;ctx.beginPath();ctx.arc(mx+s.hx*k,my+s.hy*k,2+Math.sqrt(s.mass)/14,0,TAU);ctx.fill()}
+    for(const s of snakes){if(!s.alive||s.isP||s.mass<500)continue;ctx.fillStyle=s.skin.main;ctx.globalAlpha=.8;ctx.beginPath();ctx.arc(mx+s.hx*k,my+s.hy*k,1.5+Math.sqrt(s.mass)/24,0,TAU);ctx.fill()}
     ctx.globalAlpha=1;if(player){ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(mx+player.hx*k,my+player.hy*k,3.5,0,TAU);ctx.fill()}
   }
 }
