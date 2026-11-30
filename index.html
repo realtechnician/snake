@@ -88,6 +88,10 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 #notes{pointer-events:auto;position:absolute;bottom:calc(env(safe-area-inset-bottom,0px) + 120px);left:50%;transform:translateX(-50%);width:min(320px,calc(100% - 32px));display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:10px;border-radius:20px;background:rgba(40,16,40,.9)}
 #notes button{min-height:44px;border-radius:14px;background:#ff4d8d;color:#fff;font-size:16px;padding:6px 8px}
 #notes button:active{background:#e0457b}
+#notes button.mynote{background:#a04fd8}
+.noterow{grid-column:1/-1;display:flex;gap:8px}
+.noterow input{flex:1;min-width:0;font:600 16px Fredoka,system-ui,sans-serif;padding:10px 12px;border-radius:12px;border:0;background:#fff;color:#1f2430;-webkit-user-select:text;user-select:text}
+#notes #noteSend{background:#ffd23f;color:#3a1030;min-width:72px}
 #roomChip{pointer-events:auto;position:absolute;top:calc(env(safe-area-inset-top,0px) + 74px);left:max(14px,env(safe-area-inset-left,0px));font-size:14px;padding:5px 12px;border-radius:12px;background:rgba(138,79,216,.7);white-space:nowrap}
 .fld{display:flex;flex-direction:column;gap:6px;font-size:16px;color:#4a5163}
 .fld input,#mpCode{font:600 20px Fredoka,system-ui,sans-serif;padding:10px 14px;border:2px solid #cfd6e2;border-radius:14px;color:#1f2430;background:#f4f7fb;-webkit-user-select:text;user-select:text;width:100%}
@@ -159,6 +163,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
       <div class="bar" style="background:#8a4fd8"></div>
       <label class="fld">Your name<input id="mpName" maxlength="12" autocomplete="off" spellcheck="false"></label>
       <div class="opt">Room type<div class="seg" id="optRoom"><button data-v="classic">Classic</button><button data-v="love">Romantic</button></div></div>
+      <label class="fld" id="monoFld" hidden>Initials for the arena logo<input id="mpMono" maxlength="4" autocomplete="off" spellcheck="false"></label>
       <button class="btn big" id="mpCreate" style="--c:#8a4fd8">Create room</button>
       <div class="orline">or join a friend's room</div>
       <div class="joinrow"><input id="mpCode" maxlength="4" placeholder="CODE" autocomplete="off" spellcheck="false" aria-label="Room code"><button class="btn" id="mpJoin">Join</button></div>
@@ -266,6 +271,18 @@ function heartSprite(c,glow){const S=48,cv=canvas(S),g=cv.getContext('2d'),gr=g.
   const hg=g.createLinearGradient(0,S*.3,0,S*.72);hg.addColorStop(0,rgba(shade(c,glow?.7:.45)));hg.addColorStop(1,rgba(c));g.fillStyle=hg;heartPath(g,S/2,S/2+1,S*.2);g.fill();return cv}
 const LOVE_COLS=['#ff4d6d','#ff8fab','#ffb3c6','#ff2d55','#c77dff','#ffd6e5','#ff5ec4','#f72585'].map(hexRgb);
 const HEART_NAT=LOVE_COLS.map(c=>heartSprite(c,false)),HEART_GLOW=LOVE_COLS.map(c=>heartSprite(c,true));
+const cleanNote=v=>String(v||'').replace(/[\p{Cc}\u00ad\u200b\u200c\u200e\u200f\u202a-\u202e\u2060-\u2064\ufeff]/gu,'').replace(/\s+/g,' ').trim().slice(0,40);
+const cleanMono=v=>String(v||'').toUpperCase().replace(/[^\p{L}\p{N}]/gu,'').slice(0,4);
+const monoCache={};
+function monoCanvas(t){
+  if(monoCache[t])return monoCache[t];const c=document.createElement('canvas');c.width=760;c.height=340;const g=c.getContext('2d');
+  g.font='700 260px Fredoka,system-ui,sans-serif';g.textBaseline='middle';g.textAlign='left';
+  const k=Math.ceil(t.length/2),L=t.slice(0,k),Rt=t.slice(k),wl=g.measureText(L).width,wr=Rt?g.measureText(Rt).width:0,hs=58,gap=26,tot=wl+wr+(Rt?hs*2+gap*2:0),sc=Math.min(1,(c.width-24)/tot);
+  g.translate(c.width/2,c.height/2);g.scale(sc,sc);let x=-tot/2;g.fillStyle='#ff7aa8';g.fillText(L,x,12);x+=wl;
+  if(Rt){x+=gap+hs;heartPath(g,x,4,hs);g.fill();x+=hs+gap;g.fillText(Rt,x,12)}
+  return monoCache[t]=c;
+}
+try{document.fonts&&document.fonts.load('700 120px Fredoka').then(()=>{for(const k in monoCache)delete monoCache[k]},()=>{})}catch(e){}
 const NOTES=['I love you','Follow me!','Help me!','You\u2019re amazing','Come here','Kiss?'];
 const love={partner:null,dist:1e9,bond:false,bondShown:false,kissT:-99,parts:[],ln:null};
 const FOOD_COLS=['#ff4d6d','#ffd23f','#3ddc84','#2ec5ff','#a66cff','#ff9f1c','#ff5ec4','#b8ff3c','#1fe0d0','#4d7cff'].map(hexRgb);
@@ -299,7 +316,7 @@ const NAMES=['Zippy','Noodle','Slinky','Wiggles','Pretzel','Sir Hiss','Coil','Sp
 let snakes=[],foods=[],natCount=0,player=null,state='menu',dKey=store.get('diff','normal'),D=DIFF[dKey]||DIFF.normal;
 let fgTick=0,respawnQ=[],followBot=null,leader=null,kills=0,tAlive=0,deathT=0,deathBy='',time=0,lbT=0,lastRank=1;
 const cam={x:0,y:0,z:1};
-const settings={steer:store.get('steer','drag'),side:store.get('side','left'),skin:store.get('skin',0),music:store.get('music','on'),sound:store.get('sound','on'),roomType:store.get('roomType','classic')};
+const settings={steer:store.get('steer','drag'),side:store.get('side','left'),skin:store.get('skin',0),music:store.get('music','on'),sound:store.get('sound','on'),roomType:store.get('roomType','classic'),mono:store.get('mono','CB')};
 const net={on:false,t:null,code:'',me:null,nick:'',host:false,he:0,joinT:0,lastHostSeen:0,reps:new Map(),dead:[],nextBotId:1,sp:0,myKb:'',spawnIn:0,online:1,lastHostSt:null,known:new Set(),rm:false,lnSeen:new Map()};
 const botTarget=()=>net.on?Math.min(D.bots,net.rm?30:45):D.bots;
 const isNum=v=>typeof v==='number'&&isFinite(v);
@@ -543,6 +560,11 @@ function render(dt){
   const z=cam.z,vx0=cam.x-W/2/z,vy0=cam.y-H/2/z,vx1=cam.x+W/2/z,vy1=cam.y+H/2/z;
   ctx.setTransform(DPR*z,0,0,DPR*z,DPR*(W/2-cam.x*z),DPR*(H/2-cam.y*z));
   for(let x=Math.floor(vx0/TILE_W)*TILE_W;x<vx1;x+=TILE_W)for(let y=Math.floor(vy0/TILE_W)*TILE_W;y<vy1;y+=TILE_W)ctx.drawImage(net.rm?loveTile:tile,x,y,TILE_W+.6,TILE_W+.6);
+  if(net.rm&&net.mg){const mc=monoCanvas(net.mg),G=820,w=440,h=w*mc.height/mc.width;ctx.globalAlpha=.14;
+    for(let gy=Math.floor((vy0-h)/G);gy<=Math.ceil((vy1+h)/G);gy++)for(let gx=Math.floor((vx0-w)/G)-1;gx<=Math.ceil((vx1+w)/G);gx++){
+      const cx=gx*G+((gy&1)?G/2:0),cy=gy*G;if(cx<vx0-w||cx>vx1+w||cy<vy0-h||cy>vy1+h||cx*cx+cy*cy>(WORLD_R+200)**2)continue;
+      ctx.save();ctx.translate(cx,cy);ctx.rotate((gx+gy)&1?-.16:.12);ctx.drawImage(mc,-w/2,-h/2,w,h);ctx.restore()}
+    ctx.globalAlpha=1}
   if(Math.hypot(cam.x,cam.y)+Math.hypot(W,H)/z>WORLD_R){
     ctx.beginPath();ctx.rect(vx0-20,vy0-20,vx1-vx0+40,vy1-vy0+40);ctx.arc(0,0,WORLD_R,0,TAU,true);ctx.fillStyle='rgba(110,16,40,.45)';ctx.fill();
     ctx.beginPath();ctx.arc(0,0,WORLD_R,0,TAU);ctx.lineWidth=12;ctx.strokeStyle='rgba(255,70,110,.75)';ctx.stroke();
@@ -569,10 +591,10 @@ function render(dt){
   for(const q of love.parts){ctx.globalAlpha=Math.min(1,q.life);ctx.fillStyle=q.c;heartPath(ctx,q.x,q.y,q.s);ctx.fill()}ctx.globalAlpha=1;
   ctx.setTransform(DPR,0,0,DPR,0,0);
   for(const s of snakes){if(!s.alive||!s.note||time-s.note.t>3.5)continue;const sx=(s.hx-cam.x)*z+W/2,sy=(s.hy-cam.y)*z+H/2-s.r*z-34;
-    ctx.font='600 15px Fredoka,system-ui,sans-serif';const tw=ctx.measureText(s.note.text).width+24;ctx.globalAlpha=Math.min(1,(3.5-(time-s.note.t))*2);
-    ctx.fillStyle='#ff4d8d';ctx.beginPath();ctx.roundRect?ctx.roundRect(sx-tw/2,sy-15,tw,30,15):ctx.rect(sx-tw/2,sy-15,tw,30);ctx.fill();
+    ctx.font='600 15px Fredoka,system-ui,sans-serif';const tw=ctx.measureText(s.note.text).width+24,bx=clamp(sx,tw/2+8,W-tw/2-8);ctx.globalAlpha=Math.min(1,(3.5-(time-s.note.t))*2);
+    ctx.fillStyle='#ff4d8d';ctx.beginPath();ctx.roundRect?ctx.roundRect(bx-tw/2,sy-15,tw,30,15):ctx.rect(bx-tw/2,sy-15,tw,30);ctx.fill();
     ctx.beginPath();ctx.moveTo(sx-6,sy+14);ctx.lineTo(sx,sy+22);ctx.lineTo(sx+6,sy+14);ctx.fill();
-    ctx.fillStyle='#fff';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(s.note.text,sx,sy+1);ctx.textBaseline='alphabetic';ctx.globalAlpha=1}
+    ctx.fillStyle='#fff';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(s.note.text,bx,sy+1);ctx.textBaseline='alphabetic';ctx.globalAlpha=1}
   if(net.on&&net.rm){let f=null,fd=1e9;for(const s of snakes)if(s.isFriend&&s.alive){const d=Math.hypot(s.hx-cam.x,s.hy-cam.y);if(d<fd){fd=d;f=s}}
     if(f){const rx=(f.hx-cam.x)*z,ry=(f.hy-cam.y)*z;if(Math.abs(rx)>W/2-10||Math.abs(ry)>H/2-10){
       const k=Math.min((W/2-40)/Math.max(Math.abs(rx),1e-6),(H/2-130)/Math.max(Math.abs(ry),1e-6)),px=W/2+rx*k,py=H/2+ry*k,ang=Math.atan2(ry,rx);
@@ -749,13 +771,13 @@ async function mpGo(raw,create){
   mpBusy=false;
   if(!t){mpMsg('Could not connect to room '+code+'. Check your internet connection and try again.');return}
   Object.assign(net,{on:true,t,code,nick,host:false,he:0,joinT:Date.now(),lastHostSeen:0,dead:[],nextBotId:1,lastHostSt:null,online:1,spawnIn:2,me:null,rm:false});
-  net.reps.clear();net.known.clear();net.lnSeen.clear();love.ln=null;love.parts=[];
+  net.reps.clear();net.known.clear();net.lnSeen.clear();love.ln=null;love.parts=[];net.mg='';
   try{history.replaceState(null,'','#room-'+code.toLowerCase())}catch(e){}
   newWorld(dKey,false);player=null;cam.x=0;cam.y=0;
   ['#home','#diff','#over','#pause','#mp'].forEach(i=>show(i,false));show('#hud',true);
   $('#lvl').textContent='ROOM '+code;$('#score').textContent='0';$('#roomChip').hidden=false;$('#roomChip').textContent='Joining…';
   state='play';AU.mode='game';toast('Joined room '+code+'. Tap the purple badge to invite.');
-  if(create&&settings.roomType==='love')applyMode(true);
+  if(create&&settings.roomType==='love'){settings.mono=cleanMono($('#mpMono').value)||'CB';store.set('mono',settings.mono);net.mg=settings.mono;applyMode(true)}
 }
 function applyMode(on){
   net.rm=on;$('#loveBtn').hidden=!on;$('#notes').hidden=true;$('#lvl').textContent=(on?'\u2665 ':'')+'ROOM '+net.code;
@@ -778,7 +800,7 @@ function loveTick(dt){
 }
 function netLeave(){
   try{net.t&&net.t.leave()}catch(e){}
-  net.on=false;net.host=false;net.t=null;net.reps.clear();$('#roomChip').hidden=true;net.rm=false;love.bond=false;love.partner=null;love.parts=[];$('#loveBtn').hidden=true;$('#notes').hidden=true;$('#bond').hidden=true;love.bondShown=false;
+  net.on=false;net.host=false;net.t=null;net.reps.clear();net.mg='';$('#roomChip').hidden=true;net.rm=false;love.bond=false;love.partner=null;love.parts=[];$('#loveBtn').hidden=true;$('#notes').hidden=true;$('#bond').hidden=true;love.bondShown=false;
   try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
 }
 function netApply(r,st,x,y,a,m,b){
@@ -809,7 +831,7 @@ function netTick(){
   // --- other players
   const seen=new Set();let online=1;
   for(const p of list){
-    const st=p.st;if(!st||typeof st!=='object'||!st.on||p.me||p.id===me||p.age>8000)continue;if(p.age<5000)online++;if(st.rm===1&&!net.rm)applyMode(true);
+    const st=p.st;if(!st||typeof st!=='object'||!st.on||p.me||p.id===me||p.age>8000)continue;if(p.age<5000)online++;if(st.rm===1&&!net.rm)applyMode(true);if(typeof st.mg==='string'&&!net.mg)net.mg=cleanMono(st.mg);
     const key='p:'+p.id;seen.add(key);let r=net.reps.get(key);
     if(!net.known.has(p.id)){net.known.add(p.id);net.lnSeen.set(p.id,Array.isArray(st.ln)&&isNum(st.ln[0])?st.ln[0]:0);toast((cleanNick(st.nm)||'A friend')+' is in the room')}
     if(r&&r.sp!==st.sp){r.alive=false;net.reps.delete(key);r=null}
@@ -818,7 +840,7 @@ function netTick(){
       Object.assign(r,{remote:true,isFriend:true,peer:p.id,sp:st.sp});snakes.push(r);net.reps.set(key,r)}
     if(r&&r.alive){if(!st.al){if(st.kb===me)gotKill(r.name);kill(r,null)}else netApply(r,st,st.x,st.y,st.a,st.m,st.b)}
     if(Array.isArray(st.ln)&&isNum(st.ln[0])){const prev=net.lnSeen.get(p.id);if(prev===undefined)net.lnSeen.set(p.id,st.ln[0]);
-      else if(prev!==st.ln[0]){net.lnSeen.set(p.id,st.ln[0]);const txt=NOTES[st.ln[1]|0];if(txt){const who=r&&r.alive?r:null;if(who){who.note={text:txt,t:time};burst(who.hx,who.hy,10)}toast((cleanNick(st.nm)||'Your love')+': '+txt);SFX.note()}}}
+      else if(prev!==st.ln[0]){net.lnSeen.set(p.id,st.ln[0]);const txt=(st.ln[1]|0)>=0?NOTES[st.ln[1]|0]:cleanNote(st.ln[2]);if(txt){const who=r&&r.alive?r:null;if(who){who.note={text:txt,t:time};burst(who.hx,who.hy,10)}toast((cleanNick(st.nm)||'Your love')+': '+txt);SFX.note()}}}
   }
   for(const[k,r]of net.reps)if(k[0]==='p'&&!seen.has(k)){r.alive=false;net.reps.delete(k)}
   net.online=online;
@@ -839,7 +861,7 @@ function netTick(){
     }
   }
   // --- my own state
-  const st={v:1,on:1,nm:net.nick,sk:settings.skin|0,sp:net.sp,hb:Math.floor(time),al:player&&player.alive?1:0};if(net.rm)st.rm=1;if(love.ln)st.ln=love.ln;
+  const st={v:1,on:1,nm:net.nick,sk:settings.skin|0,sp:net.sp,hb:Math.floor(time),al:player&&player.alive?1:0};if(net.rm){st.rm=1;if(net.mg)st.mg=net.mg}if(love.ln)st.ln=love.ln;
   if(player){st.x=Math.round(player.hx);st.y=Math.round(player.hy);st.a=Math.round(player.a*100);st.m=Math.round(player.mass);st.b=player.boost?1:0;if(!player.alive)st.kb=net.myKb||''}
   if(net.host){
     net.dead=net.dead.filter(e=>time-e[2]<3);
@@ -937,17 +959,27 @@ $('#oAgain').onclick=()=>{if(net.on)spawnPlayer();else startGame()};
 const CODE_CH='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const mpMsg=m=>{$('#mpStatus').textContent=m};
 const MP_HINT='Create a room, then send your friends the 4-letter code. They open this same game and tap Join. Bots use the room creator\u2019s difficulty.';
-function openMP(code){show('#home',false);show('#mp',true);$('#mpName').value=store.get('nick','');if(code)$('#mpCode').value=code;roomTypeUI()}
+function openMP(code){show('#home',false);show('#mp',true);$('#mpMono').value=settings.mono;$('#mpName').value=store.get('nick','');if(code)$('#mpCode').value=code;roomTypeUI()}
 $('#bMP').onclick=()=>openMP('');
 $('#mpBack').onclick=()=>{show('#mp',false);show('#home',true)};
 $('#mpCreate').onclick=()=>{let c='';for(let i=0;i<4;i++)c+=CODE_CH[(Math.random()*CODE_CH.length)|0];mpGo(c,true)};
-function roomTypeUI(){const lv=settings.roomType==='love',b=$('#mpCreate');b.textContent=lv?'Create romantic room':'Create room';b.style.setProperty('--c',lv?'#e0457b':'#8a4fd8');
-  mpMsg(lv?'Romantic mode for two: you can\u2019t crash into each other, stay close to grow twice as fast, touch heads to kiss (+15 each), and send love notes with the heart button. Your partner joins with the code.':MP_HINT)}
+function roomTypeUI(){const lv=settings.roomType==='love',b=$('#mpCreate');$('#monoFld').hidden=!lv;b.textContent=lv?'Create romantic room':'Create room';b.style.setProperty('--c',lv?'#e0457b':'#8a4fd8');
+  mpMsg(lv?'Romantic mode for two: you can\u2019t crash into each other, stay close to grow twice as fast, touch heads to kiss (+15 each), and send love notes with the heart button, or type your own. Your initials appear as big logos across the arena. Your partner joins with the code.':MP_HINT)}
 segInit('#optRoom','roomType',roomTypeUI);
-$('#notes').innerHTML=NOTES.map((n,i)=>`<button data-i="${i}">${n}</button>`).join('');
-$('#loveBtn').onclick=()=>{$('#notes').hidden=!$('#notes').hidden};
-$('#notes').onclick=e=>{const i=e.target.dataset&&e.target.dataset.i;if(i==null)return;$('#notes').hidden=true;
-  love.ln=[(love.ln?love.ln[0]:0)+1,+i];if(player&&player.alive){player.note={text:NOTES[+i],t:time};burst(player.hx,player.hy,10)}SFX.note()};
+function renderNotes(){
+  const el=$('#notes'),mine=store.get('myNotes',[]).filter(x=>typeof x==='string').map(cleanNote).filter(Boolean).slice(0,4);el.textContent='';
+  NOTES.forEach((n,i)=>{const b=document.createElement('button');b.dataset.i=i;b.textContent=n;el.append(b)});
+  mine.forEach(n=>{const b=document.createElement('button');b.className='mynote';b.dataset.c=n;b.textContent=n;el.append(b)});
+  const row=document.createElement('div');row.className='noterow';
+  row.innerHTML='<input id="noteIn" maxlength="40" placeholder="Write your own\u2026" autocomplete="off" aria-label="Your own love note"><button id="noteSend">Send</button>';
+  el.append(row);$('#noteIn').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();sendCustom()}});
+}
+function sendNote(text,i){if(!text)return;$('#notes').hidden=true;const n=(love.ln?love.ln[0]:0)+1;love.ln=i>=0?[n,i]:[n,-1,text];
+  if(player&&player.alive){player.note={text,t:time};burst(player.hx,player.hy,10)}SFX.note();toast('Sent \u2665')}
+function sendCustom(){const v=cleanNote($('#noteIn').value);if(!v)return;store.set('myNotes',[v,...store.get('myNotes',[]).filter(x=>x!==v)].slice(0,4));sendNote(v,-1)}
+$('#loveBtn').onclick=()=>{const n=$('#notes');if(n.hidden)renderNotes();n.hidden=!n.hidden};
+$('#notes').onclick=e=>{const t=e.target;if(!t||t.tagName!=='BUTTON')return;if(t.id==='noteSend'){sendCustom();return}
+  if(t.dataset.i!=null)sendNote(NOTES[+t.dataset.i],+t.dataset.i);else if(t.dataset.c)sendNote(cleanNote(t.dataset.c),-1)};
 $('#mpJoin').onclick=()=>mpGo($('#mpCode').value);
 $('#mpCode').addEventListener('keydown',e=>{if(e.key==='Enter')mpGo($('#mpCode').value)});
 $('#roomChip').onclick=()=>{
