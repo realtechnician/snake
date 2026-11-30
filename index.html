@@ -81,11 +81,20 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 #lb li b{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 #lb li span{font-variant-numeric:tabular-nums}
 #lb li.me{color:#ff4d6d}
+#lb li.fr{color:#ffd23f}
+#roomChip{pointer-events:auto;position:absolute;top:calc(env(safe-area-inset-top,0px) + 74px);left:max(14px,env(safe-area-inset-left,0px));font-size:14px;padding:5px 12px;border-radius:12px;background:rgba(138,79,216,.7);white-space:nowrap}
+.fld{display:flex;flex-direction:column;gap:6px;font-size:16px;color:#4a5163}
+.fld input,#mpCode{font:600 20px Fredoka,system-ui,sans-serif;padding:10px 14px;border:2px solid #cfd6e2;border-radius:14px;color:#1f2430;background:#f4f7fb;-webkit-user-select:text;user-select:text;width:100%}
+#mpCode{flex:1;text-transform:uppercase;letter-spacing:.25em;text-align:center}
+.joinrow{display:flex;gap:10px}
+.joinrow .btn{--c:var(--blue);min-width:96px}
+.orline{text-align:center;color:#7d8497;font-size:15px;margin:-4px 0}
+.card p.mpnote{font-size:15px;color:#5d6475}
 #boost{pointer-events:auto;position:absolute;bottom:calc(env(safe-area-inset-bottom,0px) + 34px);width:84px;height:84px;border-radius:24px;background:rgba(255,255,255,.12);display:grid;place-items:center;touch-action:none;transition:background .1s,transform .1s}
 #boost.left{left:max(26px,env(safe-area-inset-left,0px))}
 #boost.right{right:max(26px,env(safe-area-inset-right,0px))}
 #boost.on{background:rgba(255,255,255,.3);transform:scale(.94)}
-#toast{position:absolute;top:calc(env(safe-area-inset-top,0px) + 78px);left:50%;transform:translateX(-50%);white-space:nowrap;font-size:17px;padding:6px 14px;border-radius:14px;background:rgba(0,0,0,.45);opacity:0;transition:opacity .3s}
+#toast{position:absolute;top:calc(env(safe-area-inset-top,0px) + 112px);left:50%;transform:translateX(-50%);white-space:nowrap;font-size:17px;padding:6px 14px;border-radius:14px;background:rgba(0,0,0,.45);opacity:0;transition:opacity .3s}
 #toast.show{opacity:1}
 .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center}
 .stats div{background:#fff;border-radius:16px;padding:8px 4px}
@@ -102,6 +111,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
   <div id="hud" hidden>
     <button class="hb" id="bBack" aria-label="Back"><svg width="26" height="26" viewBox="0 0 24 24"><path d="M15 4 7 12l8 8" fill="none" stroke="#fff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     <div id="scoreBox"><div id="lvl">NORMAL</div><div id="score">10</div></div>
+    <button id="roomChip" hidden></button>
     <button class="hb" id="bPause" aria-label="Pause"><svg width="24" height="24" viewBox="0 0 24 24"><rect x="5" y="4" width="4.5" height="16" rx="2" fill="#fff"/><rect x="14.5" y="4" width="4.5" height="16" rx="2" fill="#fff"/></svg></button>
     <ol id="lb"></ol>
     <div id="toast"></div>
@@ -117,6 +127,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
       <p>Steer your snake and eat dots to grow. If your head touches another snake, you're out and your body bursts into dots. Survive, eat, and become the biggest!</p>
       <button class="btn slate" id="bHow"><svg width="26" height="26" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#3ec45a"/><path d="M9.5 7.5v9l7-4.5z" fill="#fff"/></svg>How to play</button>
       <button class="btn big" id="bPlay"><svg width="40" height="46" viewBox="0 0 40 46"><circle cx="20" cy="13" r="11" fill="#fff"/><path d="M2 46c0-13 8-20 18-20s18 7 18 20z" fill="#fff"/></svg>Play</button>
+      <button class="btn" id="bMP" style="--c:#8a4fd8"><svg width="34" height="26" viewBox="0 0 34 26"><circle cx="11" cy="7" r="6" fill="#fff"/><path d="M0 26c0-7 5-11 11-11s11 4 11 11z" fill="#fff"/><circle cx="24" cy="8" r="5" fill="#fff" opacity=".75"/><path d="M20 15.5c1.2-.4 2.6-.6 4-.6 5.5 0 10 3.6 10 11.1H24c0-4.4-1.4-8-4-10.5z" fill="#fff" opacity=".75"/></svg>Play with friends</button>
       <div class="best" id="bestLine"></div>
     </div>
   </section>
@@ -133,6 +144,19 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
     <button class="btn ghost" id="bDiffBack"><svg width="18" height="18" viewBox="0 0 24 24"><path d="M15 4 7 12l8 8" fill="none" stroke="#fff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Back</button>
   </section>
 
+  <section id="mp" class="screen" hidden>
+    <div class="card">
+      <h2>Play with friends</h2>
+      <div class="bar" style="background:#8a4fd8"></div>
+      <label class="fld">Your name<input id="mpName" maxlength="12" autocomplete="off" spellcheck="false"></label>
+      <button class="btn big" id="mpCreate" style="--c:#8a4fd8">Create room</button>
+      <div class="orline">or join a friend's room</div>
+      <div class="joinrow"><input id="mpCode" maxlength="4" placeholder="CODE" autocomplete="off" spellcheck="false" aria-label="Room code"><button class="btn" id="mpJoin">Join</button></div>
+      <p class="mpnote" id="mpStatus"></p>
+    </div>
+    <button class="btn ghost" id="mpBack"><svg width="18" height="18" viewBox="0 0 24 24"><path d="M15 4 7 12l8 8" fill="none" stroke="#fff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Back</button>
+  </section>
+
   <div id="how" class="modal" hidden>
     <div class="sheet">
       <h2>How to play</h2>
@@ -147,6 +171,8 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
       <h2>Settings</h2>
       <div class="opt">Steering<div class="seg" id="optSteer"><button data-v="drag">Drag</button><button data-v="point">Point</button></div></div>
       <div class="opt">Boost button<div class="seg" id="optSide"><button data-v="left">Left</button><button data-v="right">Right</button></div></div>
+      <div class="opt">Music<div class="seg" id="optMusic"><button data-v="on">On</button><button data-v="off">Off</button></div></div>
+      <div class="opt">Sounds<div class="seg" id="optSound"><button data-v="on">On</button><button data-v="off">Off</button></div></div>
       <div class="opt" style="flex-direction:column;align-items:stretch">Your snake<div class="sw" id="optSkin"></div></div>
       <p style="margin:0;font-size:15px;color:#5d6475">Drag: slide your thumb anywhere, like a joystick. Point: the snake heads toward your finger.</p>
       <button class="btn" id="sOk" style="--c:var(--plum)">Done</button>
@@ -155,7 +181,9 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 
   <div id="pause" class="modal" hidden>
     <div class="sheet">
-      <h2>Paused</h2>
+      <h2 id="pTitle">Paused</h2>
+      <div class="opt">Music<div class="seg" id="optMusic2"><button data-v="on">On</button><button data-v="off">Off</button></div></div>
+      <div class="opt">Sounds<div class="seg" id="optSound2"><button data-v="on">On</button><button data-v="off">Off</button></div></div>
       <button class="btn big" id="pResume" style="--c:var(--easy)">Resume</button>
       <button class="btn" id="pQuit" style="--c:#e0785b">Quit to menu</button>
     </div>
@@ -174,6 +202,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
   </div>
 </div>
 
+<script async src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
 {
 'use strict';
@@ -248,7 +277,11 @@ const NAMES=['Zippy','Noodle','Slinky','Wiggles','Pretzel','Sir Hiss','Coil','Sp
 let snakes=[],foods=[],natCount=0,player=null,state='menu',dKey=store.get('diff','normal'),D=DIFF[dKey]||DIFF.normal;
 let fgTick=0,respawnQ=[],followBot=null,leader=null,kills=0,tAlive=0,deathT=0,deathBy='',time=0,lbT=0,lastRank=1;
 const cam={x:0,y:0,z:1};
-const settings={steer:store.get('steer','drag'),side:store.get('side','left'),skin:store.get('skin',0)};
+const settings={steer:store.get('steer','drag'),side:store.get('side','left'),skin:store.get('skin',0),music:store.get('music','on'),sound:store.get('sound','on')};
+const net={on:false,t:null,code:'',me:null,nick:'',host:false,he:0,joinT:0,lastHostSeen:0,reps:new Map(),dead:[],nextBotId:1,sp:0,myKb:'',spawnIn:0,online:1,lastHostSt:null,known:new Set()};
+const botTarget=()=>net.on?Math.min(D.bots,45):D.bots;
+const isNum=v=>typeof v==='number'&&isFinite(v);
+const cleanNick=v=>String(v||'').replace(/[^\p{L}\p{N} _.\-]/gu,'').trim().slice(0,12);
 
 function inCircle(R){const r=Math.sqrt(Math.random())*R,a=Math.random()*TAU;return[Math.cos(a)*r,Math.sin(a)*r]}
 function addFood(x,y,v,r,spr,glow,life){const f={x,y,v,r,spr,glow,life,ph:Math.random()*TAU,dead:false,nat:life===Infinity};foods.push(f);if(f.nat)natCount++;return f}
@@ -256,7 +289,7 @@ function addNatural(){const[x,y]=inCircle(WORLD_R-30),big=Math.random()<.08,v=bi
 
 class Snake{
   constructor(x,y,a,mass,skin,name,isP){
-    Object.assign(this,{hx:x,hy:y,a,ta:a,mass,skin,name,isP,alive:true,boost:false,drop:0,thinkT:Math.random()*.3,wander:a,age:isP?9:0,kills:0,t0:0});
+    Object.assign(this,{hx:x,hy:y,a,ta:a,mass,skin,name,isP,alive:true,boost:false,drop:0,thinkT:Math.random()*.3,wander:a,age:isP?9:0,kills:0,t0:0,remote:false,isFriend:false,peer:'',id:0,sp:0,netX:x,netY:y,netA:a,netT:-1,lastSt:null});
     this.r=radiusOf(mass);const len=segsOf(mass)*this.r*.42+30,px=[x],py=[y];let bx=x,by=y,back=a+Math.PI;
     for(let d=0;d<len;d+=4){back+=rnd(-.12,.12);if(bx*bx+by*by>(WORLD_R-160)**2)back=Math.atan2(-by,-bx);bx+=Math.cos(back)*4;by+=Math.sin(back)*4;px.push(bx);py.push(by)}
     this.tx=px.reverse();this.ty=py.reverse();this.xs=[];this.ys=[];this.layout();
@@ -293,12 +326,12 @@ function spawnBot(initial){
   }
   const mass=initial?10+Math.pow(Math.random(),2.4)*D.maxMass:10+Math.pow(Math.random(),4)*D.maxMass*.5;
   const sk=SKINS[1+((Math.random()*(SKINS.length-1))|0)];
-  const s=new Snake(x,y,Math.random()*TAU,mass,sk,freeName(),false);if(initial)s.age=9;snakes.push(s);return s;
+  const s=new Snake(x,y,Math.random()*TAU,mass,sk,freeName(),false);s.id=net.nextBotId++;if(initial)s.age=9;snakes.push(s);return s;
 }
-function newWorld(k){
+function newWorld(k,bots){
   dKey=k;D=DIFF[k];snakes=[];foods=[];natCount=0;respawnQ=[];player=null;followBot=null;
   for(let i=0;i<FOOD_TARGET;i++)addNatural();
-  for(let i=0;i<D.bots;i++)spawnBot(true);
+  const nb=bots===false?0:botTarget();for(let i=0;i<nb;i++)spawnBot(true);
   for(const s of snakes)s.layout();
 }
 
@@ -309,9 +342,11 @@ function kill(A,B){
   for(let j=0;j<count;j++){const i=Math.round(j*(n-1)/Math.max(1,count-1));addFood(xs[i]+rnd(-r*.6,r*.6),ys[i]+rnd(-r*.6,r*.6),v,fr*rnd(.85,1.15),glow[i%L],true,rnd(55,85))}
   if(B)B.kills++;
   if(A===followBot)followBot=null;
-  if(A.isP){A.mass_final=A.mass;state='dying';deathT=0;deathBy=B?B.name:'';lastRank=rankOf(A);boostHeld=false;$('#boost').classList.remove('on')}
-  else{respawnQ.push(rnd(1.5,4));if(B&&B.isP){kills++;toast('You took down '+A.name+'!')}}
+  if(A.isP){A.mass_final=A.mass;state='dying';deathT=0;deathBy=B?B.name:'';net.myKb=B&&B.isFriend?B.peer:'';lastRank=rankOf(A);boostHeld=false;$('#boost').classList.remove('on');SFX.die()}
+  else{if(!A.remote){respawnQ.push(rnd(1.5,4));if(net.on&&net.host)net.dead.push([A.id,B?(B.isP?net.me:(B.isFriend?B.peer:'')):'',time])}
+    if(B&&B.isP)gotKill(A.name)}
 }
+function gotKill(name){kills++;toast('You took down '+name+'!');SFX.kill()}
 function rankOf(p){let r=1;for(const s of snakes)if(s!==p&&(s.alive||s===p)&&s.mass>p.mass)r++;return r}
 
 /* ---------- bot brain ---------- */
@@ -385,10 +420,10 @@ const bb=$('#boost');
 bb.addEventListener('pointerdown',e=>{e.preventDefault();boostHeld=true;bb.classList.add('on');try{bb.setPointerCapture(e.pointerId)}catch(_){}});
 const bUp=()=>{boostHeld=false;bb.classList.remove('on')};
 bb.addEventListener('pointerup',bUp);bb.addEventListener('pointercancel',bUp);bb.addEventListener('lostpointercapture',bUp);
-addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='Space')e.preventDefault();if((e.code==='Escape'||e.code==='KeyP')&&state==='play')openPause()});
+addEventListener('keydown',e=>{if(e.target&&e.target.tagName==='INPUT')return;keys[e.code]=true;if(e.code==='Space')e.preventDefault();if((e.code==='Escape'||e.code==='KeyP')&&state==='play')openPause()});
 addEventListener('keyup',e=>{keys[e.code]=false});
 addEventListener('contextmenu',e=>e.preventDefault());
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play')openPause()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play'&&!net.on)openPause();if(AU.ctx){if(document.hidden)AU.ctx.suspend().catch(()=>{});else AU.ctx.resume().catch(()=>{})}});
 
 function steerPlayer(dt){
   const p=player;let steering=false;
@@ -407,18 +442,21 @@ function steerPlayer(dt){
 function update(dt){
   time+=dt;
   if(player&&player.alive){steerPlayer(dt);tAlive+=dt}
-  for(const s of snakes){if(!s.alive)continue;s.age+=dt;if(!s.isP)think(s,dt);
+  SFX.boost(!!(player&&player.alive&&player.boost));
+  if(net.on){netTick();if(!player&&net.spawnIn>0){net.spawnIn-=dt;if(net.spawnIn<=0)spawnPlayer()}}
+  for(const s of snakes){if(!s.alive)continue;s.age+=dt;if(!s.isP&&!s.remote)think(s,dt);
     if(s.boost){if(s.mass<=MIN_BOOST)s.boost=false;else{const dr=(2.4+s.mass*.006)*dt;s.mass-=dr;s.drop+=dr;
       if(s.drop>=1.6){s.drop-=1.6;const n=s.xs.length-1,g=getGlow(s.skin);addFood(s.xs[n]+rnd(-4,4),s.ys[n]+rnd(-4,4),1.25,rnd(4.5,6),g[n%g.length],true,rnd(25,40))}}}}
   const steps=Math.ceil(dt/.012),sdt=dt/steps;
   for(let k=0;k<steps;k++)for(const s of snakes)if(s.alive)s.move(sdt);
+  for(const s of snakes)if(s.remote&&s.alive&&s.netT>=0){const lag=Math.min(time-s.netT,.5),v=SPEED*(s.boost?2.1:1),px=s.netX+Math.cos(s.netA)*v*lag,py=s.netY+Math.sin(s.netA)*v*lag,k=1-Math.exp(-dt*7);s.hx+=(px-s.hx)*k;s.hy+=(py-s.hy)*k}
   for(const s of snakes)if(s.alive)s.layout();
 
   segGrid.clear();
   for(const s of snakes)if(s.alive){const xs=s.xs,ys=s.ys;for(let i=0;i<xs.length;i++){const c=segGrid.cell(xs[i],ys[i]);c.push(s,i)}}
   const dead=[];
   for(const A of snakes){
-    if(!A.alive)continue;const hx=A.hx,hy=A.hy,ar=A.r;
+    if(!A.alive||A.remote)continue;const hx=A.hx,hy=A.hy,ar=A.r;
     if(hx*hx+hy*hy>(WORLD_R-ar*.6)**2){dead.push([A,null]);continue}
     const R=ar+40;let hit=null;
     for(let cy=gi(hy-R);cy<=gi(hy+R)&&!hit;cy++)for(let cx=gi(hx-R);cx<=gi(hx+R)&&!hit;cx++){
@@ -436,14 +474,14 @@ function update(dt){
     if(!S.alive)continue;const hx=S.hx,hy=S.hy,R=S.r*2.2+30,er=S.r+2,pull=(260+S.r*4)*dt;
     for(let cy=gi(hy-R);cy<=gi(hy+R);cy++)for(let cx=gi(hx-R);cx<=gi(hx+R);cx++)for(const f of foodGrid.c[cy*GN+cx]){
       if(f.dead)continue;const dx=hx-f.x,dy=hy-f.y,d2=dx*dx+dy*dy;if(d2>R*R)continue;const d=Math.sqrt(d2);
-      if(d<er+f.r*.4){f.dead=true;S.mass+=f.v}else{const m=Math.min(d,pull)/d;f.x+=dx*m;f.y+=dy*m}
+      if(d<er+f.r*.4){f.dead=true;S.mass+=f.v;if(S.isP)SFX.eat(f.glow)}else{const m=Math.min(d,pull)/d;f.x+=dx*m;f.y+=dy*m}
     }
   }
   let j=0;for(const f of foods){if(f.dead){if(f.nat)natCount--;continue}if(!f.nat){f.life-=dt;if(f.life<=0)continue}foods[j++]=f}foods.length=j;
   for(let k=0;natCount<FOOD_TARGET&&k<40;k++)addNatural();
 
   snakes=snakes.filter(s=>s.alive);
-  for(let i=respawnQ.length-1;i>=0;i--){respawnQ[i]-=dt;if(respawnQ[i]<=0){respawnQ.splice(i,1);spawnBot(false).layout()}}
+  if(!net.on||net.host)for(let i=respawnQ.length-1;i>=0;i--){respawnQ[i]-=dt;if(respawnQ[i]<=0){respawnQ.splice(i,1);spawnBot(false).layout()}}
 
   if(state==='dying'){deathT+=dt;if(deathT>1.5)showOver()}
   lbT-=dt;if(lbT<=0){lbT=.35;refreshBoard()}
@@ -500,7 +538,7 @@ function render(dt){
   ctx.textAlign='center';ctx.font='600 12px Fredoka,system-ui,sans-serif';
   for(const s of snakes){
     if(!s.alive)continue;const sx=(s.hx-cam.x)*z+W/2,sy=(s.hy-cam.y)*z+H/2;if(sx<-60||sx>W+60||sy<-60||sy>H+60)continue;
-    const ty=sy+s.r*z+18;ctx.fillStyle='rgba(255,255,255,.9)';ctx.fillText(s.isP?'YOU':s.name,sx,ty);
+    const ty=sy+s.r*z+18;ctx.fillStyle=s.isFriend?'#ffd23f':'rgba(255,255,255,.9)';ctx.fillText(s.isP?'YOU':s.name,sx,ty);
     if(s===leader)crown(sx,ty-15,7);
   }
   if(player&&player.alive&&steerFade>0){
@@ -521,38 +559,250 @@ function render(dt){
   }
 }
 
+/* ---------- audio: synthesized music + sound effects ---------- */
+const AU={ctx:null,mode:'menu',step:0,next:0,combo:0,lastEat:0,boostOn:false};
+const BPM=116,S16=60/BPM/4,mtof=m=>440*Math.pow(2,(m-69)/12);
+const PROG=[[57,60,64],[53,57,60],[48,52,55],[55,59,62]],ROOT=[45,41,48,43],ARP=[0,1,2,3,2,1,0,1];
+const MEL=[76,0,0,74,0,0,72,0,69,0,0,0,72,0,74,0, 72,0,0,69,0,0,65,0,67,0,0,0,69,0,0,0, 67,0,0,64,0,0,67,0,72,0,0,0,71,0,67,0, 71,0,0,74,0,0,71,0,67,0,0,0,62,0,0,0];
+function auInit(){
+  if(AU.ctx){if(AU.ctx.state==='suspended'&&!document.hidden)AU.ctx.resume().catch(()=>{});return}
+  const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+  try{
+    const c=AU.ctx=new AC(),comp=c.createDynamicsCompressor();comp.connect(c.destination);
+    AU.master=c.createGain();AU.master.gain.value=.9;AU.master.connect(comp);
+    AU.mus=c.createGain();AU.mus.gain.value=settings.music==='on'?.55:0;AU.mus.connect(AU.master);
+    AU.fx=c.createGain();AU.fx.gain.value=settings.sound==='on'?.8:0;AU.fx.connect(AU.master);
+    AU.echo=c.createDelay(1);AU.echo.delayTime.value=S16*3;const fb=c.createGain();fb.gain.value=.3;const wet=c.createGain();wet.gain.value=.4;
+    AU.echo.connect(fb);fb.connect(AU.echo);AU.echo.connect(wet);wet.connect(AU.mus);
+    AU.send=c.createGain();AU.send.connect(AU.mus);AU.send.connect(AU.echo);
+    const nb=c.createBuffer(1,c.sampleRate,c.sampleRate),d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;AU.noise=nb;
+    const ns=c.createBufferSource();ns.buffer=nb;ns.loop=true;AU.bpf=c.createBiquadFilter();AU.bpf.type='bandpass';AU.bpf.frequency.value=700;AU.bpf.Q.value=1.2;
+    AU.bg=c.createGain();AU.bg.gain.value=0;ns.connect(AU.bpf);AU.bpf.connect(AU.bg);AU.bg.connect(AU.fx);ns.start();
+    AU.next=c.currentTime+.1;setInterval(auSchedule,25);
+    if(c.state==='suspended')c.resume().catch(()=>{});
+  }catch(e){AU.ctx=null}
+}
+function env(g,t,v,a,dur){g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+a);g.gain.exponentialRampToValueAtTime(.0001,t+dur)}
+function osc(t,f,dur,type,v,dest,cut,a=.006){
+  const c=AU.ctx,o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.setValueAtTime(f,t);let n=o;
+  if(cut){const fl=c.createBiquadFilter();fl.type='lowpass';fl.frequency.setValueAtTime(cut,t);fl.frequency.exponentialRampToValueAtTime(Math.max(120,cut*.3),t+dur);o.connect(fl);n=fl}
+  n.connect(g);g.connect(dest);env(g,t,v,a,dur);o.start(t);o.stop(t+dur+.05);return o;
+}
+function noise(t,dur,v,type,freq,dest){const c=AU.ctx,s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();s.buffer=AU.noise;f.type=type;f.frequency.value=freq;s.connect(f);f.connect(g);g.connect(dest);env(g,t,v,.002,dur);s.start(t,Math.random()*.5);s.stop(t+dur+.05)}
+function auStep(s,t){
+  const bar=(s>>4)&3,st=s&15,ch=PROG[bar],game=AU.mode==='game',cyc=(s>>6)&1;
+  if(st===0)for(const m of ch)for(const det of[-8,8]){const o=osc(t,mtof(m),S16*16,'sawtooth',.02,AU.mus,1400,.4);o.detune.value=det}
+  if(st%2===0)osc(t,mtof(ROOT[bar]+(st%8===6?12:0)),S16*1.7,'sawtooth',game?.15:.1,AU.mus,game?1000:600);
+  if(game||st%2===0){const k=ARP[st%8],n=k===3?ch[0]+12:ch[k];osc(t,mtof(n+12),S16*1.4,'square',game?.03:.022,AU.send,2800)}
+  if(game){
+    if(st%4===0){const o=osc(t,150,.28,'sine',.75,AU.mus);o.frequency.exponentialRampToValueAtTime(42,t+.14)}
+    if(st===4||st===12){noise(t,.16,.26,'highpass',1500,AU.mus);osc(t,200,.08,'triangle',.14,AU.mus)}
+    if(st%2===1)noise(t,.045,.08,'highpass',7500,AU.mus);
+    if(cyc===1){const m=MEL[s&63];if(m){osc(t,mtof(m),S16*2.4,'triangle',.11,AU.send);osc(t,mtof(m+12),S16*1.2,'square',.016,AU.send,3000)}}
+  }
+}
+function auSchedule(){
+  const c=AU.ctx;if(!c||c.state!=='running')return;if(AU.next<c.currentTime)AU.next=c.currentTime+.05;
+  while(AU.next<c.currentTime+.12){if(settings.music==='on')auStep(AU.step,AU.next);AU.next+=S16;AU.step=(AU.step+1)%128}
+}
+const sfxOn=()=>AU.ctx&&AU.ctx.state==='running'&&settings.sound==='on';
+const SFX={
+  eat(big){if(!sfxOn())return;const t=AU.ctx.currentTime,ms=performance.now();if(ms-AU.lastEat<55)return;AU.combo=ms-AU.lastEat<400?Math.min(AU.combo+1,14):0;AU.lastEat=ms;
+    const f=big?700:480+AU.combo*32,o=osc(t,f,.09,'triangle',big?.2:.13,AU.fx);o.frequency.exponentialRampToValueAtTime(f*1.6,t+.06);if(big)osc(t+.04,f*1.5,.08,'sine',.1,AU.fx)},
+  die(){if(!sfxOn())return;const t=AU.ctx.currentTime,o=osc(t,420,.8,'sawtooth',.22,AU.fx,2000);o.frequency.exponentialRampToValueAtTime(45,t+.75);noise(t,.5,.3,'lowpass',900,AU.fx)},
+  kill(){if(!sfxOn())return;const t=AU.ctx.currentTime;[72,76,79,84].forEach((m,i)=>osc(t+i*.065,mtof(m),.12,'square',.08,AU.fx,4000))},
+  start(){if(!sfxOn())return;const t=AU.ctx.currentTime;[60,64,67,72].forEach((m,i)=>osc(t+i*.08,mtof(m),.16,'triangle',.16,AU.fx))},
+  click(){if(!sfxOn())return;osc(AU.ctx.currentTime,900,.05,'sine',.07,AU.fx)},
+  boost(on){if(!AU.ctx||on===AU.boostOn)return;AU.boostOn=on;const t=AU.ctx.currentTime;AU.bg.gain.setTargetAtTime(on&&settings.sound==='on'?.16:0,t,.06);AU.bpf.frequency.setTargetAtTime(on?1500:700,t,on?.3:.1)}
+};
+
+/* ---------- multiplayer ----------
+   One player (the host) runs the bots; everyone shares their own snake's head
+   position ~30x a second and rebuilds the others' bodies locally. Each player
+   decides their own death; the host decides bot deaths. If the host leaves or
+   goes quiet, the next player takes over the bots. */
+function roomTransport(room,code){
+  return (async()=>{
+    let r=room;try{r=await room.join('noodle-'+code.toLowerCase())}catch(e){r=room}
+    return{
+      me(){const p=r.peers().find(p=>p.isMe&&p.sameTab);return p?p.peer:null},
+      peers(){const now=Date.now();return r.peers().filter(p=>p.kind==='viewer').map(p=>({id:p.peer,st:p.presence&&p.presence.g,me:p.isMe&&p.sameTab,age:now-p.updatedAt}))},
+      send(st){r.presence({g:st}).catch(()=>{})},
+      leave(){try{r.presence({g:null}).catch(()=>{});if(r!==room)r.leave().catch(()=>{})}catch(e){}}
+    };
+  })();
+}
+function bcTransport(code){
+  const ch=new BroadcastChannel('noodle-'+code),id=Math.random().toString(36).slice(2,10),states=new Map();let mine=null;
+  ch.onmessage=e=>{const m=e.data;if(!m||typeof m.id!=='string')return;if(m.gone)states.delete(m.id);else states.set(m.id,{st:m.st,t:Date.now()})};
+  return{me:()=>id,
+    peers(){const now=Date.now(),out=[{id,st:mine,me:true,age:0}];for(const[k,v]of states){if(now-v.t>15000){states.delete(k);continue}out.push({id:k,st:v.st,me:false,age:now-v.t})}return out},
+    send(st){mine=st;ch.postMessage({id,st})},leave(){ch.postMessage({id,gone:1});ch.close()}};
+}
+function peerTransport(code){
+  return new Promise(resolve=>{
+    const HID='noodle-arena-room-'+code.toLowerCase(),states=new Map(),conns=new Map();
+    let peer=null,myId=null,relay=false,hostConn=null,mine=null,lastSend=0,done=false,dead=false;
+    const finish=v=>{if(!done){done=true;resolve(v)}};
+    setTimeout(()=>{if(!done){dead=true;try{peer&&peer.destroy()}catch(_){}finish(null)}},15000);
+    const recv=(id,st)=>{if(st&&typeof st==='object')states.set(id,{st,t:Date.now()})};
+    function asRelay(){
+      const p=new Peer(HID);peer=p;
+      p.on('open',id=>{myId=id;relay=true;finish(api)});
+      p.on('connection',c=>{
+        c.on('open',()=>{conns.set(c.peer,c);for(const[id,v]of states)c.send({id,st:v.st});if(mine)c.send({id:myId,st:mine})});
+        c.on('data',m=>{if(!m||typeof m!=='object')return;recv(c.peer,m.st);for(const o of conns.values())if(o!==c&&o.open)o.send({id:c.peer,st:m.st})});
+        c.on('close',()=>{conns.delete(c.peer);states.delete(c.peer);for(const o of conns.values())if(o.open)o.send({id:c.peer,gone:1})});
+      });
+      p.on('error',e=>{if(e.type==='unavailable-id'){p.destroy();asClient()}else if(!done){p.destroy();finish(null)}});
+      p.on('disconnected',()=>{if(!dead)try{p.reconnect()}catch(_){}});
+    }
+    function asClient(){
+      const p=new Peer();peer=p;
+      p.on('open',id=>{myId=id;const c=p.connect(HID,{serialization:'json'});
+        c.on('open',()=>{hostConn=c;relay=false;finish(api)});
+        c.on('data',m=>{if(!m||typeof m.id!=='string')return;if(m.gone)states.delete(m.id);else recv(m.id,m.st)});
+        c.on('close',()=>{hostConn=null;if(dead)return;states.clear();p.destroy();setTimeout(()=>{if(!dead)asRelay()},Math.random()*800)});
+      });
+      p.on('error',e=>{if(e.type==='peer-unavailable'){p.destroy();setTimeout(()=>{if(!dead)asRelay()},Math.random()*600)}else if(!done){p.destroy();finish(null)}});
+    }
+    const api={me:()=>myId,
+      peers(){const now=Date.now(),out=[{id:myId,st:mine,me:true,age:0}];for(const[k,v]of states){if(k===myId)continue;if(now-v.t>15000){states.delete(k);continue}out.push({id:k,st:v.st,me:false,age:now-v.t})}return out},
+      send(st){mine=st;const now=Date.now();if(now-lastSend<45)return;lastSend=now;
+        if(relay){for(const o of conns.values())if(o.open)o.send({id:myId,st})}else if(hostConn&&hostConn.open)hostConn.send({st})},
+      leave(){dead=true;try{peer&&peer.destroy()}catch(_){}}};
+    asRelay();
+  });
+}
+async function connectTransport(code){
+  if(/[?&]bc\b/.test(location.search)&&window.BroadcastChannel)return bcTransport(code);
+  if(window.claude&&typeof window.claude.use==='function'){let room=null;try{room=await window.claude.use('room')}catch(e){}if(room)return roomTransport(room,code)}
+  if(!window.Peer)await new Promise(r=>setTimeout(r,2500));
+  if(window.Peer)return peerTransport(code);
+  return null;
+}
+let mpBusy=false;
+async function mpGo(raw){
+  if(mpBusy)return;const code=String(raw||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,4);
+  if(code.length!==4){mpMsg('Room codes are 4 letters or numbers.');return}
+  const nick=cleanNick($('#mpName').value)||('Player'+((Math.random()*90+10)|0));$('#mpName').value=nick;store.set('nick',nick);
+  mpBusy=true;mpMsg('Connecting to room '+code+'…');
+  let t=null;try{t=await connectTransport(code)}catch(e){t=null}
+  mpBusy=false;
+  if(!t){mpMsg('Could not connect to room '+code+'. Check your internet connection and try again.');return}
+  Object.assign(net,{on:true,t,code,nick,host:false,he:0,joinT:Date.now(),lastHostSeen:0,dead:[],nextBotId:1,lastHostSt:null,online:1,spawnIn:2,me:null});
+  net.reps.clear();net.known.clear();
+  try{history.replaceState(null,'','#room-'+code.toLowerCase())}catch(e){}
+  newWorld(dKey,false);player=null;cam.x=0;cam.y=0;
+  ['#home','#diff','#over','#pause','#mp'].forEach(i=>show(i,false));show('#hud',true);
+  $('#lvl').textContent='ROOM '+code;$('#score').textContent='0';$('#roomChip').hidden=false;$('#roomChip').textContent='Joining…';
+  state='play';AU.mode='game';toast('Joined room '+code+'. Tap the purple badge to invite.');
+}
+function netLeave(){
+  try{net.t&&net.t.leave()}catch(e){}
+  net.on=false;net.host=false;net.t=null;net.reps.clear();$('#roomChip').hidden=true;
+  try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
+}
+function netApply(r,st,x,y,a,m,b){
+  if(r.lastSt===st||!isNum(x)||!isNum(y))return;r.lastSt=st;
+  x=clamp(x,-WORLD_R*1.1,WORLD_R*1.1);y=clamp(y,-WORLD_R*1.1,WORLD_R*1.1);
+  r.netX=x;r.netY=y;r.netA=isNum(a)?a/100:r.a;r.netT=time;r.ta=r.netA;r.mass=clamp(isNum(m)?m:10,10,1e5);r.boost=!!b;
+  if(Math.hypot(x-r.hx,y-r.hy)>300){r.hx=x;r.hy=y;r.a=r.netA;r.tx.push(x);r.ty.push(y)}
+}
+function promote(he){
+  net.host=true;net.he=he;net.dead=[];
+  for(const[k,r]of net.reps)if(k[0]==='b'){net.reps.delete(k);if(r.alive){r.remote=false;r.thinkT=0;r.netT=-1;net.nextBotId=Math.max(net.nextBotId,r.id+1)}}
+  const have=snakes.filter(s=>!s.isP&&!s.remote&&s.alive).length;
+  for(let i=have;i<botTarget();i++){if(have===0)spawnBot(true);else respawnQ.push(rnd(.2,2))}
+}
+function demote(){net.host=false;net.dead=[];respawnQ=[];snakes=snakes.filter(s=>s.isP||s.remote);followBot=null}
+function netTick(){
+  const t=net.t,me=t.me();if(!me)return;net.me=me;
+  const now=Date.now(),list=t.peers();
+  // --- who runs the bots? highest host epoch wins, ties go to the smaller id
+  let host=null,maxHe=net.he;const freshIds=[me];
+  for(const p of list){const st=p.st;if(!st||typeof st!=='object'||p.me||p.id===me)continue;
+    if(isNum(st.he)&&st.he>maxHe)maxHe=st.he;
+    if(!st.on||p.age>3500)continue;freshIds.push(p.id);
+    if(st.h&&isNum(st.he)&&(!host||st.he>host.st.he||(st.he===host.st.he&&p.id<host.id)))host=p}
+  if(net.host){if(host&&(host.st.he>net.he||(host.st.he===net.he&&host.id<me))){demote()}else host=null}
+  else if(host)net.lastHostSeen=now;
+  else if(now-net.joinT>1800&&now-net.lastHostSeen>2500&&freshIds.sort()[0]===me)promote(maxHe+1);
+  // --- other players
+  const seen=new Set();let online=1;
+  for(const p of list){
+    const st=p.st;if(!st||typeof st!=='object'||!st.on||p.me||p.id===me||p.age>8000)continue;if(p.age<5000)online++;
+    const key='p:'+p.id;seen.add(key);let r=net.reps.get(key);
+    if(!net.known.has(p.id)){net.known.add(p.id);toast((cleanNick(st.nm)||'A friend')+' is in the room')}
+    if(r&&r.sp!==st.sp){r.alive=false;net.reps.delete(key);r=null}
+    if(!r&&st.al&&isNum(st.x)&&isNum(st.y)){
+      r=new Snake(clamp(st.x,-WORLD_R,WORLD_R),clamp(st.y,-WORLD_R,WORLD_R),isNum(st.a)?st.a/100:0,clamp(isNum(st.m)?st.m:10,10,1e5),SKINS[st.sk|0]||SKINS[0],cleanNick(st.nm)||'Friend',false);
+      Object.assign(r,{remote:true,isFriend:true,peer:p.id,sp:st.sp});snakes.push(r);net.reps.set(key,r)}
+    if(r&&r.alive){if(!st.al){if(st.kb===me)gotKill(r.name);kill(r,null)}else netApply(r,st,st.x,st.y,st.a,st.m,st.b)}
+  }
+  for(const[k,r]of net.reps)if(k[0]==='p'&&!seen.has(k)){r.alive=false;net.reps.delete(k)}
+  net.online=online;
+  // --- bots, as the host sees them
+  if(!net.host&&host&&Array.isArray(host.st.bt)&&host.st!==net.lastHostSt){
+    net.lastHostSt=host.st;const bseen=new Set();
+    for(const b of host.st.bt){
+      if(!Array.isArray(b)||b.length<8||!isNum(b[0])||!isNum(b[1])||!isNum(b[2]))continue;
+      const[id,x,y,a,m,bo,sk,ni]=b,key='b:'+id;bseen.add(key);let r=net.reps.get(key);
+      if(!r){r=new Snake(clamp(x,-WORLD_R,WORLD_R),clamp(y,-WORLD_R,WORLD_R),isNum(a)?a/100:0,clamp(isNum(m)?m:10,10,1e5),SKINS[sk|0]||SKINS[1],NAMES[ni|0]||'Snek',false);Object.assign(r,{remote:true,id});snakes.push(r);net.reps.set(key,r)}
+      if(r.alive)netApply(r,b,x,y,a,m,bo);
+    }
+    const dd=Array.isArray(host.st.dd)?host.st.dd:[];
+    for(const[k,r]of net.reps)if(k[0]==='b'&&!bseen.has(k)){
+      const d=dd.find(e=>Array.isArray(e)&&'b:'+e[0]===k);
+      if(r.alive){if(d){if(d[1]===me)gotKill(r.name);kill(r,null)}else r.alive=false}
+      net.reps.delete(k);
+    }
+  }
+  // --- my own state
+  const st={v:1,on:1,nm:net.nick,sk:settings.skin|0,sp:net.sp,hb:Math.floor(time),al:player&&player.alive?1:0};
+  if(player){st.x=Math.round(player.hx);st.y=Math.round(player.hy);st.a=Math.round(player.a*100);st.m=Math.round(player.mass);st.b=player.boost?1:0;if(!player.alive)st.kb=net.myKb||''}
+  if(net.host){
+    net.dead=net.dead.filter(e=>time-e[2]<3);
+    st.h=1;st.he=net.he;st.dd=net.dead.map(e=>[e[0],e[1]]);
+    st.bt=snakes.filter(s=>!s.isP&&!s.remote&&s.alive).sort((a,b)=>b.mass-a.mass).map(s=>[s.id,Math.round(s.hx),Math.round(s.hy),Math.round(s.a*100),Math.round(s.mass),s.boost?1:0,SKINS.indexOf(s.skin),NAMES.indexOf(s.name)]);
+    while(st.bt.length&&JSON.stringify(st).length>3900)st.bt.pop();
+  }
+  t.send(st);
+}
+
 /* ---------- HUD & screens ---------- */
 const lbEl=$('#lb');
 function refreshBoard(){
   const alive=snakes.filter(s=>s.alive).sort((a,b)=>b.mass-a.mass);leader=alive[0]||null;
   if(state!=='play'&&state!=='dying')return;
+  if(net.on)$('#roomChip').textContent=net.online+' online \u00b7 Invite';
   $('#score').textContent=player?Math.floor(player.mass):0;
   const rows=alive.slice(0,8);lbEl.textContent='';
   const add=(rank,s)=>{const li=document.createElement('li'),b=document.createElement('b'),sp=document.createElement('span');
-    b.textContent=rank+' '+(s.isP?'YOU':s.name);sp.textContent=Math.floor(s.mass);if(s.isP)li.className='me';else li.style.color=s.skin.main;li.append(b,sp);lbEl.append(li)};
+    b.textContent=rank+' '+(s.isP?'YOU':(s.isFriend?'\u2605 ':'')+s.name);sp.textContent=Math.floor(s.mass);if(s.isP)li.className='me';else if(s.isFriend)li.className='fr';else li.style.color=s.skin.main;li.append(b,sp);lbEl.append(li)};
   rows.forEach((s,i)=>add(i+1,s));
   if(player&&player.alive&&!rows.includes(player))add(alive.indexOf(player)+1,player);
 }
 let toastT=0;function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),1800)}
 const show=(id,on)=>{$(id).hidden=!on};
 function bestLine(){const b=DKEYS.map(k=>DIFF[k].label+' '+store.get('best_'+k,0)).join('  ·  ');$('#bestLine').textContent='Best: '+b}
-function goMenu(){state='menu';player=null;['#hud','#diff','#pause','#over'].forEach(i=>show(i,false));show('#home',true);bestLine()}
-function startGame(){
-  newWorld(dKey);
+function goMenu(){if(net.on){netLeave();newWorld(dKey)}state='menu';player=null;AU.mode='menu';['#hud','#diff','#pause','#over','#mp'].forEach(i=>show(i,false));show('#home',true);bestLine()}
+function startGame(){if(net.on)netLeave();newWorld(dKey);spawnPlayer()}
+function spawnPlayer(){
   let px=0,py=0,bestD=-1;
   for(let t=0;t<40;t++){const[x,y]=inCircle(WORLD_R*.6);let md=1e9;for(const s of snakes)for(let i=0;i<s.xs.length;i+=3)md=Math.min(md,Math.hypot(s.xs[i]-x,s.ys[i]-y));if(md>bestD){bestD=md;px=x;py=y}if(md>500)break}
   player=new Snake(px,py,Math.random()*TAU,10,SKINS[settings.skin]||SKINS[0],'You',true);snakes.push(player);
-  cam.x=player.hx;cam.y=player.hy;kills=0;tAlive=0;steerFade=0;stick.id=null;boostHeld=false;mouseDown=false;
-  $('#lvl').textContent=D.label.toUpperCase();bb.className=settings.side;
-  ['#home','#diff','#over','#pause'].forEach(i=>show(i,false));show('#hud',true);state='play';lbT=0;
+  cam.x=player.hx;cam.y=player.hy;kills=0;tAlive=0;steerFade=0;stick.id=null;boostHeld=false;mouseDown=false;net.sp++;net.myKb='';deathBy='';
+  $('#lvl').textContent=net.on?'ROOM '+net.code:D.label.toUpperCase();bb.className=settings.side;$('#roomChip').hidden=!net.on;
+  ['#home','#diff','#over','#pause','#mp'].forEach(i=>show(i,false));show('#hud',true);state='play';lbT=0;AU.mode='game';SFX.start();
 }
-function openPause(){state='paused';show('#pause',true)}
+function openPause(){$('#pTitle').textContent=net.on?'Menu':'Paused';$('#pQuit').textContent=net.on?'Leave room':'Quit to menu';$('#pResume').textContent=net.on?'Back to game':'Resume';if(!net.on)state='paused';show('#pause',true)}
 function showOver(){
-  state='over';const sc=Math.floor(player.mass_final||0);const key='best_'+dKey,best=Math.max(store.get(key,0),sc);store.set(key,best);
+  state='over';const sc=Math.floor(player.mass_final||0);const key='best_'+dKey,best=net.on?store.get(key,0):Math.max(store.get(key,0),sc);if(!net.on)store.set(key,best);$('#oMenu').textContent=net.on?'Leave room':'Menu';
   $('#oCause').textContent=deathBy?'You crashed into '+deathBy:'You hit the arena wall';
   $('#oScore').textContent=sc;$('#oRank').textContent='#'+lastRank;$('#oKills').textContent=kills;
   const t=Math.floor(tAlive);$('#oTime').textContent=Math.floor(t/60)+':'+String(t%60).padStart(2,'0');
-  $('#oBest').textContent=(sc>=best&&sc>10?'New best! ':'Best ')+'on '+D.label+': '+best;show('#over',true);
+  $('#oBest').textContent=net.on?'Room '+net.code+' \u00b7 '+net.online+' online':(sc>=best&&sc>10?'New best! ':'Best ')+'on '+D.label+': '+best;show('#over',true);
 }
 
 function face(k){
@@ -581,9 +831,13 @@ function howPage(i){howI=clamp(i,0,HOW.length-1);$('#howText').textContent=HOW[h
   $('#howDots').innerHTML=HOW.map((_,k)=>`<i class="${k===howI?'on':''}"></i>`).join('');$('#hPrev').disabled=howI===0;$('#hNext').disabled=howI===HOW.length-1}
 $('#bHow').onclick=()=>{howPage(0);show('#how',true)};$('#hPrev').onclick=()=>howPage(howI-1);$('#hNext').onclick=()=>howPage(howI+1);$('#hOk').onclick=()=>show('#how',false);
 
-function segInit(id,key){const el=$(id);const paint=()=>el.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===settings[key]));
-  el.onclick=e=>{const v=e.target.dataset&&e.target.dataset.v;if(!v)return;settings[key]=v;store.set(key,v);paint()};paint()}
+const segEls={};
+function segInit(id,key,cb){const el=$(id);(segEls[key]=segEls[key]||[]).push(el);const paint=()=>segEls[key].forEach(g=>g.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===settings[key])));
+  el.onclick=e=>{const v=e.target.dataset&&e.target.dataset.v;if(!v)return;settings[key]=v;store.set(key,v);paint();if(cb)cb(v)};paint()}
 segInit('#optSteer','steer');segInit('#optSide','side');
+const musicCb=v=>{if(AU.ctx)AU.mus.gain.setTargetAtTime(v==='on'?.55:0,AU.ctx.currentTime,.1)};
+const soundCb=v=>{if(AU.ctx){AU.fx.gain.setTargetAtTime(v==='on'?.8:0,AU.ctx.currentTime,.05)}};
+segInit('#optMusic','music',musicCb);segInit('#optMusic2','music',musicCb);segInit('#optSound','sound',soundCb);segInit('#optSound2','sound',soundCb);
 const swEl=$('#optSkin');
 function paintSkins(){swEl.innerHTML=PLAYER_SKINS.map(i=>{const c=SKIN_DEFS[i];const bg=c.length>1?`linear-gradient(135deg,${c.join(',')})`:c[0];return`<button data-i="${i}" class="${i===settings.skin?'on':''}" style="background:${bg}" aria-label="Colour ${i}"></button>`}).join('')}
 swEl.onclick=e=>{const i=e.target.dataset&&e.target.dataset.i;if(i==null)return;settings.skin=+i;store.set('skin',+i);paintSkins()};paintSkins();
@@ -594,13 +848,29 @@ $('#bDiffBack').onclick=()=>{show('#diff',false);show('#home',true)};
 $('#bGo').onclick=startGame;
 $('#bPause').onclick=()=>{if(state==='play')openPause()};
 $('#bBack').onclick=()=>{if(state==='play')openPause()};
-$('#pResume').onclick=()=>{show('#pause',false);state='play';last=performance.now()};
-$('#pQuit').onclick=()=>{newWorld(dKey);goMenu()};
-$('#oAgain').onclick=startGame;
+$('#pResume').onclick=()=>{show('#pause',false);if(state==='paused'){state='play';last=performance.now()}};
+$('#pQuit').onclick=()=>{if(!net.on)newWorld(dKey);goMenu()};
+$('#oAgain').onclick=()=>{if(net.on)spawnPlayer();else startGame()};
+const CODE_CH='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const mpMsg=m=>{$('#mpStatus').textContent=m};
+const MP_HINT='Create a room, then send your friends the 4-letter code. They open this same game and tap Join. Bots use the room creator\u2019s difficulty.';
+function openMP(code){show('#home',false);show('#mp',true);$('#mpName').value=store.get('nick','');if(code)$('#mpCode').value=code;mpMsg(MP_HINT)}
+$('#bMP').onclick=()=>openMP('');
+$('#mpBack').onclick=()=>{show('#mp',false);show('#home',true)};
+$('#mpCreate').onclick=()=>{let c='';for(let i=0;i<4;i++)c+=CODE_CH[(Math.random()*CODE_CH.length)|0];mpGo(c)};
+$('#mpJoin').onclick=()=>mpGo($('#mpCode').value);
+$('#mpCode').addEventListener('keydown',e=>{if(e.key==='Enter')mpGo($('#mpCode').value)});
+$('#roomChip').onclick=()=>{
+  const inv='Join my Noodle Arena room: '+net.code+(window.claude?'':' '+location.href.split('#')[0]+'#room-'+net.code.toLowerCase());
+  try{navigator.clipboard.writeText(inv).then(()=>toast('Invite copied! Room '+net.code),()=>toast('Room code: '+net.code))}catch(e){toast('Room code: '+net.code)}};
+document.addEventListener('pointerdown',auInit,true);document.addEventListener('keydown',auInit,true);
+document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('button'))SFX.click()},true);
 $('#oMenu').onclick=goMenu;
 
 /* ---------- boot ---------- */
 newWorld(dKey);goMenu();
+if(/[?&]bc\b/.test(location.search))window.__dbg={net,get player(){return player},get snakes(){return snakes},get kills(){return kills},get foods(){return foods.length}};
+{const hm=location.hash.match(/^#room-([a-z0-9]{4})$/i);if(hm)openMP(hm[1].toUpperCase())}
 let last=performance.now();
 function frame(now){
   const dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;
