@@ -284,7 +284,7 @@ function monoCanvas(t){
 }
 try{document.fonts&&document.fonts.load('700 120px Fredoka').then(()=>{for(const k in monoCache)delete monoCache[k]},()=>{})}catch(e){}
 const NOTES=['I love you','Follow me!','Help me!','You\u2019re amazing','Come here','Kiss?'];
-const love={partner:null,dist:1e9,bond:false,bondShown:false,kissT:-99,parts:[],ln:null};
+const love={partner:null,dist:1e9,bond:false,bondShown:false,kissT:-99,parts:[],ln:null,sum:0,best:store.get('coupleBest',0)|0,saved:0,saveT:0,recAtStart:0,celebrated:false};
 const FOOD_COLS=['#ff4d6d','#ffd23f','#3ddc84','#2ec5ff','#a66cff','#ff9f1c','#ff5ec4','#b8ff3c','#1fe0d0','#4d7cff'].map(hexRgb);
 const NAT_SPR=FOOD_COLS.map(c=>dotSprite(c,false));
 
@@ -641,6 +641,7 @@ function auInit(){
     AU.echo=c.createDelay(1);AU.echo.delayTime.value=S16*3;const fb=c.createGain();fb.gain.value=.3;const wet=c.createGain();wet.gain.value=.4;
     AU.echo.connect(fb);fb.connect(AU.echo);AU.echo.connect(wet);wet.connect(AU.mus);
     AU.send=c.createGain();AU.send.connect(AU.mus);AU.send.connect(AU.echo);
+    AU.fxe=c.createGain();AU.fxe.connect(AU.fx);{const fd=c.createDelay(1),ff=c.createGain(),fw=c.createGain();fd.delayTime.value=.19;ff.gain.value=.32;fw.gain.value=.45;AU.fxe.connect(fd);fd.connect(ff);ff.connect(fd);fd.connect(fw);fw.connect(AU.fx)}AU.twT=0;AU.twI=0;
     const nb=c.createBuffer(1,c.sampleRate,c.sampleRate),d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;AU.noise=nb;
     const ns=c.createBufferSource();ns.buffer=nb;ns.loop=true;AU.bpf=c.createBiquadFilter();AU.bpf.type='bandpass';AU.bpf.frequency.value=700;AU.bpf.Q.value=1.2;
     AU.bg=c.createGain();AU.bg.gain.value=0;ns.connect(AU.bpf);AU.bpf.connect(AU.bg);AU.bg.connect(AU.fx);ns.start();
@@ -655,15 +656,19 @@ function osc(t,f,dur,type,v,dest,cut,a=.006){
   n.connect(g);g.connect(dest);env(g,t,v,a,dur);o.start(t);o.stop(t+dur+.05);return o;
 }
 function noise(t,dur,v,type,freq,dest){const c=AU.ctx,s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();s.buffer=AU.noise;f.type=type;f.frequency.value=freq;s.connect(f);f.connect(g);g.connect(dest);env(g,t,v,.002,dur);s.start(t,Math.random()*.5);s.stop(t+dur+.05)}
-const LS16=60/84/4,LPROG=[[60,64,67],[57,60,64],[53,57,60],[55,59,62]],LROOT=[48,45,41,43];
-const LMEL=[76,0,0,0,79,0,0,0,76,0,74,0,72,0,0,0, 72,0,0,0,76,0,0,0,72,0,71,0,69,0,0,0, 69,0,0,0,72,0,0,0,77,0,76,0,74,0,72,0, 71,0,0,0,74,0,0,0,79,0,0,0,0,0,0,0];
+const LSTEP=60/72/2;
+const LCH=[[60,64,67],[59,62,67],[57,60,64],[55,59,64],[57,60,65],[55,60,64],[57,62,65],[59,62,65]],LBASS=[48,47,45,43,41,40,38,43];
+const LMEL=[76,0,0,0,79,0,77,76, 74,0,0,0,71,0,0,0, 72,0,0,0,76,0,74,72, 71,0,0,0,67,0,0,0, 69,0,72,0,77,0,76,74, 76,0,0,0,72,0,0,0, 74,0,77,0,76,0,74,72, 71,0,0,0,74,0,0,0];
+function piano(t,m,v){osc(t,mtof(m),1.7,'triangle',v,AU.send,3200,.004);osc(t,mtof(m+12),.6,'sine',v*.25,AU.send,0,.004)}
+function flute(t,m,dur,v){const c=AU.ctx,o=osc(t,mtof(m),dur,'sine',v,AU.send,0,.09),l=c.createOscillator(),lg=c.createGain();l.frequency.value=5;lg.gain.value=7;l.connect(lg);lg.connect(o.detune);l.start(t);l.stop(t+dur+.05)}
 function loveStep(s,t){
-  const bar=(s>>4)&3,st=s&15,ch=LPROG[bar],cyc=(s>>6)&1;
-  if(st===0)for(const m of ch)for(const det of[-6,6]){const o=osc(t,mtof(m),LS16*16,'triangle',.03,AU.mus,1800,.6);o.detune.value=det}
-  if(st%4===0)osc(t,mtof(LROOT[bar]+(st===8?7:0)),LS16*3.5,'triangle',.15,AU.mus,700,.02);
-  if(st%2===0){const k=[0,1,2,3,2,1,0,2][(st>>1)&7],n=k===3?ch[0]+12:ch[k];osc(t,mtof(n+12),LS16*3,'sine',.05,AU.send,0,.004)}
-  if(st%4===2)noise(t,.05,.025,'highpass',6000,AU.mus);
-  const m=LMEL[s&63];if(m){osc(t,mtof(m),LS16*3.2,'triangle',.09,AU.send,0,.02);if(cyc===1)osc(t,mtof(m+12),LS16*2,'sine',.04,AU.send,0,.01)}
+  const bar=(s>>3)&7,st=s&7,ch=LCH[bar],cyc=(s>>6)&1,B=LSTEP*8;
+  if(st===0){osc(t,mtof(LBASS[bar]),B*.95,'triangle',.13,AU.mus,600,.02);
+    for(const m of ch)for(const d of[-7,7]){const o=osc(t,mtof(m),B*1.05,'sawtooth',.013,AU.mus,900,1);o.detune.value=d}
+    if(bar%2===0)osc(t,mtof(96),1.4,'sine',.016,AU.send,0,.003)}
+  if(st===4)osc(t,mtof(LBASS[bar]+12),B*.45,'triangle',.05,AU.mus,600,.02);
+  const arp=[ch[0],ch[1],ch[2],ch[0]+12];piano(t,arp[[0,1,2,3,2,1,2,1][st]],st===0?.06:.045);
+  const m=LMEL[s&63];if(m){let len=1;while(len<4&&!LMEL[(s+len)&63])len++;flute(t,m,LSTEP*len*1.1,cyc?.085:.07);if(cyc===1)osc(t,mtof(m+12),LSTEP*len,'sine',.012,AU.send,0,.05)}
 }
 function auStep(s,t){
   if(AU.mode==='love'){loveStep(s,t);return}
@@ -680,7 +685,9 @@ function auStep(s,t){
 }
 function auSchedule(){
   const c=AU.ctx;if(!c||c.state!=='running')return;if(AU.next<c.currentTime)AU.next=c.currentTime+.05;
-  const sd=AU.mode==='love'?LS16:S16;if(Math.abs(AU.echo.delayTime.value-sd*3)>.001)AU.echo.delayTime.setValueAtTime(sd*3,c.currentTime);
+  if(AU.boostOn&&settings.sound==='on'&&c.currentTime>=AU.twT){const sc=AU.mode==='love'?[72,76,79,84,88,91]:[69,72,76,81,84,88],m=sc[AU.twI++%sc.length],t=c.currentTime+.01;
+    osc(t,mtof(m),.5,'sine',.045,AU.fxe,0,.006);osc(t,mtof(m+12),.25,'sine',.01,AU.fxe,0,.006);AU.twT=c.currentTime+.13}
+  const sd=AU.mode==='love'?LSTEP:S16,ed=AU.mode==='love'?LSTEP*1.5:S16*3;if(Math.abs(AU.echo.delayTime.value-ed)>.001)AU.echo.delayTime.setValueAtTime(ed,c.currentTime);
   while(AU.next<c.currentTime+.12){if(settings.music==='on')auStep(AU.step,AU.next);AU.next+=sd;AU.step=(AU.step+1)%128}
 }
 const sfxOn=()=>AU.ctx&&AU.ctx.state==='running'&&settings.sound==='on';
@@ -693,7 +700,7 @@ const SFX={
   click(){if(!sfxOn())return;osc(AU.ctx.currentTime,900,.05,'sine',.07,AU.fx)},
   kiss(){if(!sfxOn())return;const t=AU.ctx.currentTime;[[84,0],[88,.09],[91,.18],[96,.27]].forEach(([m,d])=>osc(t+d,mtof(m),.35,'sine',.12,AU.fx))},
   note(){if(!sfxOn())return;const t=AU.ctx.currentTime;osc(t,mtof(81),.5,'sine',.12,AU.fx);osc(t+.12,mtof(88),.6,'sine',.1,AU.fx)},
-  boost(on){if(!AU.ctx||on===AU.boostOn)return;AU.boostOn=on;const t=AU.ctx.currentTime;AU.bg.gain.setTargetAtTime(on&&settings.sound==='on'?.16:0,t,.06);AU.bpf.frequency.setTargetAtTime(on?1500:700,t,on?.3:.1)}
+  boost(on){if(!AU.ctx||on===AU.boostOn)return;AU.boostOn=on;if(on){AU.twI=0;AU.twT=0}}
 };
 
 /* ---------- multiplayer ----------
@@ -771,7 +778,7 @@ async function mpGo(raw,create){
   mpBusy=false;
   if(!t){mpMsg('Could not connect to room '+code+'. Check your internet connection and try again.');return}
   Object.assign(net,{on:true,t,code,nick,host:false,he:0,joinT:Date.now(),lastHostSeen:0,dead:[],nextBotId:1,lastHostSt:null,online:1,spawnIn:2,me:null,rm:false});
-  net.reps.clear();net.known.clear();net.lnSeen.clear();love.ln=null;love.parts=[];net.mg='';
+  net.reps.clear();net.known.clear();net.lnSeen.clear();love.ln=null;love.parts=[];net.mg='';love.best=store.get('coupleBest',0)|0;love.saved=love.best;love.recAtStart=love.best;love.celebrated=false;love.sum=0;
   try{history.replaceState(null,'','#room-'+code.toLowerCase())}catch(e){}
   newWorld(dKey,false);player=null;cam.x=0;cam.y=0;
   ['#home','#diff','#over','#pause','#mp'].forEach(i=>show(i,false));show('#hud',true);
@@ -797,6 +804,11 @@ function loveTick(dt){
     if(best&&bd<(player.r+best.r)*1.2&&time-love.kissT>15){love.kissT=time;player.mass+=15;burst((player.hx+best.hx)/2,(player.hy+best.hy)/2,22);SFX.kiss();toast('Kiss! +15 for you both')}
   }
   if(love.bondShown!==love.bond){love.bondShown=love.bond;$('#bond').hidden=!love.bond}
+  if(net.on&&net.rm){let fr=null;for(const s of snakes)if(s.isFriend&&s.alive){fr=s;break}
+    const me=player&&player.alive?player.mass:0;love.sum=Math.floor(me+(fr?fr.mass:0));
+    if(fr&&me&&love.sum>love.best){love.best=love.sum;
+      if(!love.celebrated&&love.recAtStart>0&&love.sum>love.recAtStart){love.celebrated=true;toast('New couple record! \u2665 '+love.sum);SFX.kiss();burst(player.hx,player.hy,24)}}
+    if(love.best>love.saved&&time-love.saveT>3){love.saveT=time;love.saved=love.best;store.set('coupleBest',love.best)}}
 }
 function netLeave(){
   try{net.t&&net.t.leave()}catch(e){}
@@ -831,7 +843,7 @@ function netTick(){
   // --- other players
   const seen=new Set();let online=1;
   for(const p of list){
-    const st=p.st;if(!st||typeof st!=='object'||!st.on||p.me||p.id===me||p.age>8000)continue;if(p.age<5000)online++;if(st.rm===1&&!net.rm)applyMode(true);if(typeof st.mg==='string'&&!net.mg)net.mg=cleanMono(st.mg);
+    const st=p.st;if(!st||typeof st!=='object'||!st.on||p.me||p.id===me||p.age>8000)continue;if(p.age<5000)online++;if(st.rm===1&&!net.rm)applyMode(true);if(typeof st.mg==='string'&&!net.mg)net.mg=cleanMono(st.mg);if(isNum(st.cb0)&&st.cb0<1e7&&st.cb0>love.recAtStart)love.recAtStart=Math.floor(st.cb0);if(isNum(st.cb)&&st.cb<1e7&&st.cb>love.best)love.best=Math.floor(st.cb);
     const key='p:'+p.id;seen.add(key);let r=net.reps.get(key);
     if(!net.known.has(p.id)){net.known.add(p.id);net.lnSeen.set(p.id,Array.isArray(st.ln)&&isNum(st.ln[0])?st.ln[0]:0);toast((cleanNick(st.nm)||'A friend')+' is in the room')}
     if(r&&r.sp!==st.sp){r.alive=false;net.reps.delete(key);r=null}
@@ -861,7 +873,7 @@ function netTick(){
     }
   }
   // --- my own state
-  const st={v:1,on:1,nm:net.nick,sk:settings.skin|0,sp:net.sp,hb:Math.floor(time),al:player&&player.alive?1:0};if(net.rm){st.rm=1;if(net.mg)st.mg=net.mg}if(love.ln)st.ln=love.ln;
+  const st={v:1,on:1,nm:net.nick,sk:settings.skin|0,sp:net.sp,hb:Math.floor(time),al:player&&player.alive?1:0};if(net.rm){st.rm=1;if(net.mg)st.mg=net.mg;st.cb=love.best;st.cb0=love.recAtStart}if(love.ln)st.ln=love.ln;
   if(player){st.x=Math.round(player.hx);st.y=Math.round(player.hy);st.a=Math.round(player.a*100);st.m=Math.round(player.mass);st.b=player.boost?1:0;if(!player.alive)st.kb=net.myKb||''}
   if(net.host){
     net.dead=net.dead.filter(e=>time-e[2]<3);
@@ -877,7 +889,7 @@ const lbEl=$('#lb');
 function refreshBoard(){
   const alive=snakes.filter(s=>s.alive).sort((a,b)=>b.mass-a.mass);leader=alive[0]||null;
   if(state!=='play'&&state!=='dying')return;
-  if(net.on)$('#roomChip').textContent=net.online+' online \u00b7 Invite';
+  if(net.on)$('#roomChip').textContent=net.rm?'\u2665 Us '+love.sum+' \u00b7 Best '+love.best:net.online+' online \u00b7 Invite';
   $('#score').textContent=player?Math.floor(player.mass):0;
   const rows=alive.slice(0,8);lbEl.textContent='';
   const add=(rank,s)=>{const li=document.createElement('li'),b=document.createElement('b'),sp=document.createElement('span');
@@ -887,7 +899,7 @@ function refreshBoard(){
 }
 let toastT=0;function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),1800)}
 const show=(id,on)=>{$(id).hidden=!on};
-function bestLine(){const b=DKEYS.map(k=>DIFF[k].label+' '+store.get('best_'+k,0)).join('  ·  ');$('#bestLine').textContent='Best: '+b}
+function bestLine(){const b=DKEYS.map(k=>DIFF[k].label+' '+store.get('best_'+k,0)).join('  ·  ');{const cb=store.get('coupleBest',0)|0;$('#bestLine').textContent='Best: '+b+(cb?'  \u00b7  Couple \u2665 '+cb:'')}}
 function goMenu(){if(net.on){netLeave();newWorld(dKey)}state='menu';player=null;AU.mode='menu';['#hud','#diff','#pause','#over','#mp'].forEach(i=>show(i,false));show('#home',true);bestLine()}
 function startGame(){if(net.on)netLeave();newWorld(dKey);spawnPlayer()}
 function spawnPlayer(){
@@ -907,7 +919,7 @@ function showOver(){
   {const pt=net.on&&net.rm?snakes.find(s=>s.isFriend&&s.alive):null;$('#oAgain').textContent=pt?'Respawn beside '+pt.name:'Play again'}
   $('#oScore').textContent=sc;$('#oRank').textContent='#'+lastRank;$('#oKills').textContent=kills;
   const t=Math.floor(tAlive);$('#oTime').textContent=Math.floor(t/60)+':'+String(t%60).padStart(2,'0');
-  $('#oBest').textContent=net.on?'Room '+net.code+' \u00b7 '+net.online+' online':(sc>=best&&sc>10?'New best! ':'Best ')+'on '+D.label+': '+best;show('#over',true);
+  $('#oBest').textContent=net.on?(net.rm?'\u2665 Couple best: '+love.best+(love.celebrated?' (new record!)':''):'Room '+net.code+' \u00b7 '+net.online+' online'):(sc>=best&&sc>10?'New best! ':'Best ')+'on '+D.label+': '+best;show('#over',true);
 }
 
 function face(k){
@@ -961,10 +973,10 @@ const mpMsg=m=>{$('#mpStatus').textContent=m};
 const MP_HINT='Create a room, then send your friends the 4-letter code. They open this same game and tap Join. Bots use the room creator\u2019s difficulty.';
 function openMP(code){show('#home',false);show('#mp',true);$('#mpMono').value=settings.mono;$('#mpName').value=store.get('nick','');if(code)$('#mpCode').value=code;roomTypeUI()}
 $('#bMP').onclick=()=>openMP('');
-$('#mpBack').onclick=()=>{show('#mp',false);show('#home',true)};
+$('#mpBack').onclick=()=>{show('#mp',false);show('#home',true);AU.mode='menu'};
 $('#mpCreate').onclick=()=>{let c='';for(let i=0;i<4;i++)c+=CODE_CH[(Math.random()*CODE_CH.length)|0];mpGo(c,true)};
-function roomTypeUI(){const lv=settings.roomType==='love',b=$('#mpCreate');$('#monoFld').hidden=!lv;b.textContent=lv?'Create romantic room':'Create room';b.style.setProperty('--c',lv?'#e0457b':'#8a4fd8');
-  mpMsg(lv?'Romantic mode for two: you can\u2019t crash into each other, stay close to grow twice as fast, touch heads to kiss (+15 each), and send love notes with the heart button, or type your own. Your initials appear as big logos across the arena. Your partner joins with the code.':MP_HINT)}
+function roomTypeUI(){const lv=settings.roomType==='love',b=$('#mpCreate');$('#monoFld').hidden=!lv;b.textContent=lv?'Create romantic room':'Create room';b.style.setProperty('--c',lv?'#e0457b':'#8a4fd8');if(!$('#mp').hidden&&state==='menu')AU.mode=lv?'love':'menu';
+  mpMsg(lv?'Romantic mode for two: you can\u2019t crash into each other, stay close to grow twice as fast, touch heads to kiss (+15 each), and send love notes with the heart button, or type your own. Your initials appear as big logos across the arena. Your partner joins with the code, and you share a couple score with a best record.':MP_HINT)}
 segInit('#optRoom','roomType',roomTypeUI);
 function renderNotes(){
   const el=$('#notes'),mine=store.get('myNotes',[]).filter(x=>typeof x==='string').map(cleanNote).filter(Boolean).slice(0,4);el.textContent='';
