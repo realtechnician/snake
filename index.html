@@ -284,7 +284,7 @@ function monoCanvas(t){
 }
 try{document.fonts&&document.fonts.load('700 120px Fredoka').then(()=>{for(const k in monoCache)delete monoCache[k]},()=>{})}catch(e){}
 const NOTES=['I love you','Follow me!','Help me!','You\u2019re amazing','Come here','Kiss?'];
-const love={partner:null,dist:1e9,bond:false,bondShown:false,kissT:-99,parts:[],ln:null,sum:0,best:store.get('coupleBest',0)|0,saved:0,saveT:0,recAtStart:0,celebrated:false};
+const love={partner:null,dist:1e9,bond:false,bondShown:false,kissT:-99,parts:[],rings:[],traps:0,ln:null,sum:0,best:store.get('coupleBest',0)|0,saved:0,saveT:0,recAtStart:0,celebrated:false};
 const FOOD_COLS=['#ff4d6d','#ffd23f','#3ddc84','#2ec5ff','#a66cff','#ff9f1c','#ff5ec4','#b8ff3c','#1fe0d0','#4d7cff'].map(hexRgb);
 const NAT_SPR=FOOD_COLS.map(c=>dotSprite(c,false));
 
@@ -376,16 +376,36 @@ function newWorld(k,bots){
   for(const s of snakes)s.layout();
 }
 
-function kill(A,B){
+/* Heart trap: in a romantic room, a bot that crashes into one of the couple while
+   their two bodies surround it (>=70% of directions blocked, both helping). */
+function trapCheck(A){
+  const lovers=snakes.filter(s=>s.alive&&(s.isP||s.isFriend));if(lovers.length<2)return false;
+  const N=36,bins=new Uint8Array(N),R=520,R2=R*R;let helpers=0;
+  for(const S of lovers){const mine=new Uint8Array(N);let c=0;
+    for(let i=0;i<S.xs.length;i+=2){const dx=S.xs[i]-A.hx,dy=S.ys[i]-A.hy,d2=dx*dx+dy*dy;if(d2>R2||d2<4)continue;
+      const b=((Math.atan2(dy,dx)+Math.PI)/TAU*N|0)%N;if(!mine[b]){mine[b]=1;c++}bins[b]=1}
+    if(c>=5)helpers++}
+  let cov=0;for(const b of bins)cov+=b;return helpers>=2&&cov/N>=.7;
+}
+function trapReward(bonus,x,y){
+  if(player&&player.alive){player.mass+=bonus;love.traps++}
+  burst(x,y,40);love.rings.push({x,y,t:0});SFX.trap();toast('Heart trap! +'+bonus+' for you both \u2665');
+}
+function kill(A,B,heart){
   A.alive=false;
+  let bonus=0;
+  if(!heart&&net.on&&net.rm&&net.host&&!A.isP&&!A.remote&&!A.isFriend&&B&&(B.isP||B.isFriend)&&trapCheck(A)){heart=true;bonus=Math.round(clamp(A.mass*.25,20,400))}
   const xs=A.xs,ys=A.ys,n=xs.length,r=A.r,glow=getGlow(A.skin),L=glow.length;
-  const count=Math.max(6,Math.min(n,Math.round(A.mass/2.2))),v=A.mass*.85/count,fr=clamp(4+Math.sqrt(v)*2.4,5,15);
-  for(let j=0;j<count;j++){const i=Math.round(j*(n-1)/Math.max(1,count-1));addFood(xs[i]+rnd(-r*.6,r*.6),ys[i]+rnd(-r*.6,r*.6),v,fr*rnd(.85,1.15),glow[i%L],true,rnd(55,85))}
+  const count=Math.max(6,Math.min(n,Math.round(A.mass/2.2))),v=A.mass*.85/count*(heart?1.5:1),fr=clamp(4+Math.sqrt(v)*2.4,5,15);
+  if(heart){const S=clamp(5+Math.sqrt(count)*1.1,7,22);
+    for(let j=0;j<count;j++){const t=j/count*TAU,sn=Math.sin(t);addFood(A.hx+16*sn*sn*sn*S,A.hy-(13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t))*S,v,fr,HEART_GLOW[j%HEART_GLOW.length],true,rnd(70,95))}}
+  else for(let j=0;j<count;j++){const i=Math.round(j*(n-1)/Math.max(1,count-1));addFood(xs[i]+rnd(-r*.6,r*.6),ys[i]+rnd(-r*.6,r*.6),v,fr*rnd(.85,1.15),glow[i%L],true,rnd(55,85))}
+  if(bonus)trapReward(bonus,A.hx,A.hy);
   if(B)B.kills++;
   if(A===followBot)followBot=null;
   if(A.isP){A.mass_final=A.mass;state='dying';deathT=0;deathBy=B?B.name:'';net.myKb=B&&B.isFriend?B.peer:'';lastRank=rankOf(A);boostHeld=false;$('#boost').classList.remove('on');SFX.die()}
-  else{if(!A.remote){respawnQ.push(rnd(1.5,4));if(net.on&&net.host)net.dead.push([A.id,B?(B.isP?net.me:(B.isFriend?B.peer:'')):'',time])}
-    if(B&&B.isP)gotKill(A.name)}
+  else{if(!A.remote){respawnQ.push(rnd(1.5,4));if(net.on&&net.host)net.dead.push([A.id,B?(B.isP?net.me:(B.isFriend?B.peer:'')):'',time,bonus])}
+    if(B&&B.isP){if(bonus)kills++;else gotKill(A.name)}}
 }
 function gotKill(name){kills++;toast('You took down '+name+'!');SFX.kill()}
 function rankOf(p){let r=1;for(const s of snakes)if(s!==p&&(s.alive||s===p)&&s.mass>p.mass)r++;return r}
@@ -588,6 +608,7 @@ function render(dt){
   for(const s of snakes)if(s.alive&&!s.isP)drawSnake(s,vx0,vy0,vx1,vy1);
   if(player&&player.alive)drawSnake(player,vx0,vy0,vx1,vy1);
 
+  for(const g of love.rings){const k=g.t/1.4;ctx.globalAlpha=1-k;ctx.strokeStyle='#ff6b9a';ctx.lineWidth=10*(1-k)+2;heartPath(ctx,g.x,g.y,60+k*260);ctx.stroke()}
   for(const q of love.parts){ctx.globalAlpha=Math.min(1,q.life);ctx.fillStyle=q.c;heartPath(ctx,q.x,q.y,q.s);ctx.fill()}ctx.globalAlpha=1;
   ctx.setTransform(DPR,0,0,DPR,0,0);
   for(const s of snakes){if(!s.alive||!s.note||time-s.note.t>3.5)continue;const sx=(s.hx-cam.x)*z+W/2,sy=(s.hy-cam.y)*z+H/2-s.r*z-34;
@@ -698,6 +719,7 @@ const SFX={
   kill(){if(!sfxOn())return;const t=AU.ctx.currentTime;[72,76,79,84].forEach((m,i)=>osc(t+i*.065,mtof(m),.12,'square',.08,AU.fx,4000))},
   start(){if(!sfxOn())return;const t=AU.ctx.currentTime;[60,64,67,72].forEach((m,i)=>osc(t+i*.08,mtof(m),.16,'triangle',.16,AU.fx))},
   click(){if(!sfxOn())return;osc(AU.ctx.currentTime,900,.05,'sine',.07,AU.fx)},
+  trap(){if(!sfxOn())return;const t=AU.ctx.currentTime;[72,76,79,84,88,91,96].forEach((m,i)=>{osc(t+i*.07,mtof(m),.7,'sine',.1,AU.fxe,0,.004);osc(t+i*.07,mtof(m-12),.5,'triangle',.04,AU.fxe,0,.004)})},
   kiss(){if(!sfxOn())return;const t=AU.ctx.currentTime;[[84,0],[88,.09],[91,.18],[96,.27]].forEach(([m,d])=>osc(t+d,mtof(m),.35,'sine',.12,AU.fx))},
   note(){if(!sfxOn())return;const t=AU.ctx.currentTime;osc(t,mtof(81),.5,'sine',.12,AU.fx);osc(t+.12,mtof(88),.6,'sine',.1,AU.fx)},
   boost(on){if(!AU.ctx||on===AU.boostOn)return;AU.boostOn=on;if(on){AU.twI=0;AU.twT=0}}
@@ -778,7 +800,7 @@ async function mpGo(raw,create){
   mpBusy=false;
   if(!t){mpMsg('Could not connect to room '+code+'. Check your internet connection and try again.');return}
   Object.assign(net,{on:true,t,code,nick,host:false,he:0,joinT:Date.now(),lastHostSeen:0,dead:[],nextBotId:1,lastHostSt:null,online:1,spawnIn:2,me:null,rm:false});
-  net.reps.clear();net.known.clear();net.lnSeen.clear();love.ln=null;love.parts=[];net.mg='';love.best=store.get('coupleBest',0)|0;love.saved=love.best;love.recAtStart=love.best;love.celebrated=false;love.sum=0;
+  net.reps.clear();net.known.clear();net.lnSeen.clear();love.ln=null;love.parts=[];net.mg='';love.best=store.get('coupleBest',0)|0;love.saved=love.best;love.recAtStart=love.best;love.celebrated=false;love.sum=0;love.traps=0;love.rings=[];
   try{history.replaceState(null,'','#room-'+code.toLowerCase())}catch(e){}
   newWorld(dKey,false);player=null;cam.x=0;cam.y=0;
   ['#home','#diff','#over','#pause','#mp'].forEach(i=>show(i,false));show('#hud',true);
@@ -793,6 +815,7 @@ function applyMode(on){
 }
 function burst(x,y,n){for(let i=0;i<n;i++){const a=Math.random()*TAU,v=rnd(40,150);love.parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-60,life:rnd(1,1.8),s:rnd(5,10),c:rgba(LOVE_COLS[(Math.random()*LOVE_COLS.length)|0])})}}
 function loveTick(dt){
+  for(const g of love.rings)g.t+=dt;if(love.rings.length)love.rings=love.rings.filter(g=>g.t<1.4);
   for(const q of love.parts){q.x+=q.vx*dt;q.y+=q.vy*dt;q.vx*=.97;q.vy=q.vy*.97-20*dt;q.life-=dt}
   if(love.parts.length)love.parts=love.parts.filter(q=>q.life>0);
   for(const s of snakes)s.heartEyes=false;
@@ -868,7 +891,7 @@ function netTick(){
     const dd=Array.isArray(host.st.dd)?host.st.dd:[];
     for(const[k,r]of net.reps)if(k[0]==='b'&&!bseen.has(k)){
       const d=dd.find(e=>Array.isArray(e)&&'b:'+e[0]===k);
-      if(r.alive){if(d){if(d[1]===me)gotKill(r.name);kill(r,null)}else r.alive=false}
+      if(r.alive){if(d){if(d[1]===me)gotKill(r.name);const bn=net.rm&&isNum(d[2])?Math.round(clamp(d[2],0,400)):0;const hx=r.hx,hy=r.hy;kill(r,null,bn>0);if(bn>0)trapReward(bn,hx,hy)}else r.alive=false}
       net.reps.delete(k);
     }
   }
@@ -877,7 +900,7 @@ function netTick(){
   if(player){st.x=Math.round(player.hx);st.y=Math.round(player.hy);st.a=Math.round(player.a*100);st.m=Math.round(player.mass);st.b=player.boost?1:0;if(!player.alive)st.kb=net.myKb||''}
   if(net.host){
     net.dead=net.dead.filter(e=>time-e[2]<3);
-    st.h=1;st.he=net.he;st.dd=net.dead.map(e=>[e[0],e[1]]);
+    st.h=1;st.he=net.he;st.dd=net.dead.map(e=>e[3]?[e[0],e[1],e[3]]:[e[0],e[1]]);
     st.bt=snakes.filter(s=>!s.isP&&!s.remote&&s.alive).sort((a,b)=>b.mass-a.mass).map(s=>[s.id,Math.round(s.hx),Math.round(s.hy),Math.round(s.a*100),Math.round(s.mass),s.boost?1:0,SKINS.indexOf(s.skin),NAMES.indexOf(s.name)]);
     while(st.bt.length&&JSON.stringify(st).length>3900)st.bt.pop();
   }
@@ -919,7 +942,7 @@ function showOver(){
   {const pt=net.on&&net.rm?snakes.find(s=>s.isFriend&&s.alive):null;$('#oAgain').textContent=pt?'Respawn beside '+pt.name:'Play again'}
   $('#oScore').textContent=sc;$('#oRank').textContent='#'+lastRank;$('#oKills').textContent=kills;
   const t=Math.floor(tAlive);$('#oTime').textContent=Math.floor(t/60)+':'+String(t%60).padStart(2,'0');
-  $('#oBest').textContent=net.on?(net.rm?'\u2665 Couple best: '+love.best+(love.celebrated?' (new record!)':''):'Room '+net.code+' \u00b7 '+net.online+' online'):(sc>=best&&sc>10?'New best! ':'Best ')+'on '+D.label+': '+best;show('#over',true);
+  $('#oBest').textContent=net.on?(net.rm?'\u2665 Couple best: '+love.best+(love.celebrated?' (new record!)':'')+(love.traps?' \u00b7 Heart traps: '+love.traps:''):'Room '+net.code+' \u00b7 '+net.online+' online'):(sc>=best&&sc>10?'New best! ':'Best ')+'on '+D.label+': '+best;show('#over',true);
 }
 
 function face(k){
@@ -976,7 +999,7 @@ $('#bMP').onclick=()=>openMP('');
 $('#mpBack').onclick=()=>{show('#mp',false);show('#home',true);AU.mode='menu'};
 $('#mpCreate').onclick=()=>{let c='';for(let i=0;i<4;i++)c+=CODE_CH[(Math.random()*CODE_CH.length)|0];mpGo(c,true)};
 function roomTypeUI(){const lv=settings.roomType==='love',b=$('#mpCreate');$('#monoFld').hidden=!lv;b.textContent=lv?'Create romantic room':'Create room';b.style.setProperty('--c',lv?'#e0457b':'#8a4fd8');if(!$('#mp').hidden&&state==='menu')AU.mode=lv?'love':'menu';
-  mpMsg(lv?'Romantic mode for two: you can\u2019t crash into each other, stay close to grow twice as fast, touch heads to kiss (+15 each), and send love notes with the heart button, or type your own. Your initials appear as big logos across the arena. Your partner joins with the code, and you share a couple score with a best record.':MP_HINT)}
+  mpMsg(lv?'Romantic mode for two: you can\u2019t crash into each other, stay close to grow twice as fast, touch heads to kiss (+15 each), circle a bot together for a Heart Trap bonus, and send love notes with the heart button, or type your own. Your initials appear as big logos across the arena. Your partner joins with the code, and you share a couple score with a best record.':MP_HINT)}
 segInit('#optRoom','roomType',roomTypeUI);
 function renderNotes(){
   const el=$('#notes'),mine=store.get('myNotes',[]).filter(x=>typeof x==='string').map(cleanNote).filter(Boolean).slice(0,4);el.textContent='';
@@ -1003,7 +1026,7 @@ $('#oMenu').onclick=goMenu;
 
 /* ---------- boot ---------- */
 newWorld(dKey);goMenu();
-if(/[?&]bc\b/.test(location.search))window.__dbg={net,get player(){return player},get snakes(){return snakes},get kills(){return kills},get foods(){return foods.length}};
+if(/[?&]bc\b/.test(location.search))window.__dbg={net,get player(){return player},get snakes(){return snakes},get kills(){return kills},get foods(){return foods.length},kill,trapCheck,get love(){return love}};
 {const hm=location.hash.match(/^#room-([a-z0-9]{4})$/i);if(hm)openMP(hm[1].toUpperCase())}
 let last=performance.now();
 function frame(now){
