@@ -7,6 +7,7 @@ A free, single-file snake arena game for phones and desktop browsers.
 - If your head touches another snake you're out, and your body bursts into glowing dots anyone can eat. Bots follow the same rule.
 - Easy / Normal / Hard bots, live leaderboard, minimap, best scores saved on your device.
 - Play with friends: tap "Play with friends", create a room and share the 4-letter code (or the #room-CODE link). The room creator runs the bots; if they leave, another player takes over automatically. Uses free peer-to-peer connections (PeerJS) when hosted on GitHub Pages.
+- Romantic mode (pick "Romantic" as the room type): partners can't crash into each other, staying close gives double growth with a glowing love thread and heart eyes, touching heads is a kiss (+15 each, every 15s), quick love notes via the heart button, respawn beside your partner, a heart arrow pointing to them when off-screen, a heart-themed arena and food, sweet bot names and its own soft love-song soundtrack.
 - Original synthesized music and sound effects (toggle in Settings or the pause menu).
 
 Play: open `index.html` in a browser, or enable GitHub Pages for this repo and open the Pages URL on your phone (use "Add to Home Screen" for full-screen play).
