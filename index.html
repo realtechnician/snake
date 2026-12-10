@@ -112,6 +112,82 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 .stats small{font-size:13px;color:#6c7385}
 #oScore{font-size:64px;font-weight:700;text-align:center;line-height:1;color:#ff3d6e}
 #oCause{text-align:center;margin:-6px 0 0;font-size:18px;color:#4a5163}
+/* ---------- neon glass look (aurora, border beam, shimmer, number ticker) ---------- */
+@property --ang{syntax:'<angle>';inherits:false;initial-value:0deg}
+:root{--glass:linear-gradient(160deg,rgba(44,47,68,.86),rgba(20,22,33,.9));--line:rgba(255,255,255,.11);--muted:#a9b0c6;--a1:rgba(255,61,110,.34);--a2:rgba(138,79,216,.36);--a3:rgba(16,182,238,.22)}
+body.love{--a1:rgba(255,77,141,.42);--a2:rgba(224,69,123,.32);--a3:rgba(186,104,255,.26)}
+.screen{background:radial-gradient(ellipse at center,rgba(15,16,24,.25),rgba(10,11,17,.86))}
+.screen::before{content:'';position:absolute;inset:-25%;pointer-events:none;background:radial-gradient(38% 30% at 22% 28%,var(--a1),transparent 70%),radial-gradient(34% 30% at 80% 22%,var(--a2),transparent 70%),radial-gradient(42% 34% at 55% 88%,var(--a3),transparent 70%);animation:aurora 16s ease-in-out infinite alternate}
+.screen>:not(.corner){position:relative}
+@keyframes aurora{0%{transform:translate3d(-4%,-2%,0) rotate(0deg) scale(1)}50%{transform:translate3d(3%,3%,0) rotate(8deg) scale(1.08)}100%{transform:translate3d(-2%,4%,0) rotate(-6deg) scale(1.02)}}
+.logo{background:linear-gradient(100deg,#fff 0 40%,#ffe2ec 47%,#fff 54% 100%) 0 0/250% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;text-shadow:none;filter:drop-shadow(0 5px 0 #0b0c11) drop-shadow(0 0 24px rgba(255,61,110,.45));animation:sheen 5s ease-in-out infinite,bob 4s ease-in-out infinite}
+.logo span{background:linear-gradient(100deg,#ff3d6e 0 38%,#ffd0dc 47%,#ff9a3d 56% 100%) 0 0/250% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:sheen 5s ease-in-out infinite .4s}
+@keyframes sheen{0%,55%{background-position:100% 0}85%,100%{background-position:0 0}}
+@keyframes bob{50%{transform:translateY(-5px)}}
+.card,.sheet,.dcard{background:var(--glass);color:#fff;border:1px solid var(--line);-webkit-backdrop-filter:blur(14px) saturate(140%);backdrop-filter:blur(14px) saturate(140%);box-shadow:0 24px 60px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.08)}
+.card p,.desc,.card p.mpnote,.note{color:var(--muted)}
+.card,.sheet{isolation:isolate}
+.beam::after{content:'';position:absolute;inset:-1px;border-radius:inherit;padding:1.5px;pointer-events:none;background:conic-gradient(from var(--ang),transparent 0 72%,#ff3d6e 82%,#ffd23f 88%,#8a4fd8 94%,transparent 100%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:spin 5s linear infinite}
+body.love .beam::after{background:conic-gradient(from var(--ang),transparent 0 72%,#ff4d8d 82%,#ffc2d6 88%,#e0457b 94%,transparent 100%)}
+@keyframes spin{to{--ang:360deg}}
+.bar{height:4px;border-radius:2px;transform:none;background:linear-gradient(90deg,transparent,#ff5a5a 20%,#ffb21e 50%,#ff5a5a 80%,transparent);box-shadow:0 0 14px rgba(255,90,90,.6)}
+.btn{position:relative;overflow:hidden;background:var(--c,var(--blue));background:linear-gradient(180deg,color-mix(in srgb,var(--c,var(--blue)) 78%,#fff),var(--c,var(--blue)) 60%);box-shadow:0 5px 0 color-mix(in srgb,var(--c,var(--blue)) 50%,#000),0 12px 26px -8px color-mix(in srgb,var(--c,var(--blue)) 80%,transparent),inset 0 1px 0 rgba(255,255,255,.35);transition:transform .12s cubic-bezier(.3,1.6,.5,1),box-shadow .12s}
+.btn:active{transform:translateY(4px) scale(.98);box-shadow:0 1px 0 color-mix(in srgb,var(--c,var(--blue)) 50%,#000),inset 0 1px 0 rgba(255,255,255,.25)}
+.btn.big::after{content:'';position:absolute;top:0;bottom:0;width:45%;left:-60%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.45),transparent);transform:skewX(-20deg);animation:shine 3.6s ease-in-out infinite;pointer-events:none}
+@keyframes shine{0%,62%{left:-60%}100%{left:130%}}
+.btn.slate{--c:#3a4056;background:rgba(255,255,255,.07);border:1px solid var(--line);box-shadow:0 4px 0 rgba(0,0,0,.35)}
+.btn.ghost{background:transparent;box-shadow:none}
+.btn.ghost:active{box-shadow:none}
+.best,.hint,.orline{color:var(--muted)}
+.corner{background:rgba(255,255,255,.1);color:#fff;border:1px solid var(--line);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:0 6px 18px rgba(0,0,0,.35)}
+.corner svg{animation:gear 12s linear infinite}
+@keyframes gear{to{transform:rotate(360deg)}}
+.fld{color:var(--muted)}
+.fld input,#mpCode,.noterow input{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.16);color:#fff;transition:border-color .15s,box-shadow .15s}
+.fld input:focus,#mpCode:focus{outline:none;border-color:#b08cff;box-shadow:0 0 0 4px rgba(138,79,216,.3)}
+#mpCode::placeholder{color:rgba(255,255,255,.3)}
+.seg{background:rgba(255,255,255,.07);border:1px solid var(--line)}
+.seg button{color:var(--muted);transition:background .2s,color .2s}
+.seg button.on{background:linear-gradient(180deg,#9b63ea,#7a3fd0);color:#fff;box-shadow:0 4px 12px -2px rgba(138,79,216,.7)}
+body.love .seg button.on{background:linear-gradient(180deg,#ff6ea0,#e0457b);box-shadow:0 4px 12px -2px rgba(224,69,123,.7)}
+.sw button{border-color:rgba(255,255,255,.9);box-shadow:0 0 0 2px rgba(255,255,255,.12)}
+.sw button.on{box-shadow:0 0 0 3px #fff,0 0 18px 2px rgba(255,255,255,.45);transform:scale(1.08)}
+.pic{background:rgba(255,255,255,.95)}
+.pic p{color:#2f3443}
+.dots i{background:rgba(255,255,255,.22)}
+.stats div{background:rgba(255,255,255,.06);border:1px solid var(--line)}
+.stats b{color:#fff}
+.stats small{color:var(--muted)}
+#oScore{font-size:72px;background:linear-gradient(180deg,#ffd23f,#ff3d6e);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 0 18px rgba(255,61,110,.45));font-variant-numeric:tabular-nums}
+#oCause{color:var(--muted)}
+.modal{background:rgba(8,9,13,.55);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+.screen:not([hidden])>.card,.screen:not([hidden])>.dcard,.modal:not([hidden])>.sheet{animation:pop .5s cubic-bezier(.2,1.25,.4,1) both}
+.screen:not([hidden])>.logo{animation:sheen 5s ease-in-out infinite,bob 4s ease-in-out infinite,drop .6s cubic-bezier(.2,1.3,.4,1) both}
+@keyframes pop{from{opacity:0;transform:translateY(18px) scale(.94)}}
+@keyframes drop{from{opacity:0;translate:0 -24px}}
+/* HUD */
+#hud .hb{background:rgba(12,14,22,.45);border:1px solid var(--line)}
+#score{transition:transform .15s}
+#score.pop{transform:scale(1.18);color:#ffd23f}
+#lb{width:170px}
+#lb li:first-child b::before{content:'\265B  ';color:#ffd23f}
+#roomChip{background:linear-gradient(90deg,rgba(138,79,216,.85),rgba(90,63,216,.8));border:1px solid rgba(255,255,255,.18);padding-left:24px;box-shadow:0 6px 16px -6px rgba(138,79,216,.8)}
+body.love #roomChip{background:linear-gradient(90deg,rgba(255,77,141,.88),rgba(186,79,216,.82));box-shadow:0 6px 16px -6px rgba(255,77,141,.8)}
+#roomChip::before{content:'';position:absolute;left:10px;top:50%;width:8px;height:8px;margin-top:-4px;border-radius:50%;background:#5ef08a;box-shadow:0 0 0 0 rgba(94,240,138,.7);animation:live 1.8s infinite}
+#roomChip.off::before{background:#ffb21e;animation:none}
+@keyframes live{70%{box-shadow:0 0 0 7px rgba(94,240,138,0)}100%{box-shadow:0 0 0 0 rgba(94,240,138,0)}}
+#toast{background:rgba(14,16,26,.72);border:1px solid var(--line);transform:translate(-50%,10px);transition:opacity .3s,transform .35s cubic-bezier(.2,1.4,.4,1)}
+#toast.show{transform:translate(-50%,0)}
+#bond{background:linear-gradient(90deg,#ff4d8d,#c04fd8);box-shadow:0 0 18px rgba(255,77,141,.6);animation:beat 1.2s ease-in-out infinite}
+@keyframes beat{0%,100%{scale:1}15%{scale:1.07}30%{scale:1}45%{scale:1.05}}
+#loveBtn{background:radial-gradient(circle at 35% 30%,#ff8ab5,#e0457b);box-shadow:0 4px 0 #9c2350,0 0 22px rgba(255,77,141,.55)}
+#loveBtn svg{animation:beat 1.6s ease-in-out infinite}
+#notes{background:rgba(40,16,40,.88);border:1px solid rgba(255,77,141,.3)}
+#boost{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14)}
+#boost.on{background:rgba(255,210,63,.22);border-color:rgba(255,210,63,.6);box-shadow:0 0 24px rgba(255,210,63,.45)}
+.confetti{position:absolute;top:-12px;width:9px;height:14px;border-radius:2px;pointer-events:none;z-index:5}
+@media (prefers-reduced-motion:reduce){.screen::before,.logo,.logo span,.beam::after,.btn.big::after,.corner svg,#bond,#loveBtn svg,#roomChip::before{animation:none!important}}
+.beam{position:relative}
 </style>
 </head><!--wrap-->
 <body><!--wrap-->
@@ -134,7 +210,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
   <section id="home" class="screen">
     <button class="corner" id="bSet" aria-label="Settings"><svg width="30" height="30" viewBox="0 0 24 24"><path fill="currentColor" d="M19.4 13a7.5 7.5 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.6 7.6 0 0 0-1.7-1L15 3h-4l-.4 2.6c-.6.3-1.2.6-1.7 1l-2.5-1-2 3.5L6.6 11a7.5 7.5 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1c.5.4 1.1.7 1.7 1L11 21h4l.4-2.6c.6-.3 1.2-.6 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg></button>
     <h1 class="logo">Noodle<span>Arena</span></h1>
-    <div class="card">
+    <div class="card beam">
       <h2>Single player</h2>
       <div class="bar"></div>
       <p>Steer your snake and eat dots to grow. If your head touches another snake, you're out and your body bursts into dots. Survive, eat, and become the biggest!</p>
@@ -158,7 +234,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
   </section>
 
   <section id="mp" class="screen" hidden>
-    <div class="card">
+    <div class="card beam">
       <h2>Play with friends</h2>
       <div class="bar" style="background:#8a4fd8"></div>
       <label class="fld">Your name<input id="mpName" maxlength="12" autocomplete="off" spellcheck="false"></label>
@@ -189,7 +265,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
       <div class="opt">Music<div class="seg" id="optMusic"><button data-v="on">On</button><button data-v="off">Off</button></div></div>
       <div class="opt">Sounds<div class="seg" id="optSound"><button data-v="on">On</button><button data-v="off">Off</button></div></div>
       <div class="opt" style="flex-direction:column;align-items:stretch">Your snake<div class="sw" id="optSkin"></div></div>
-      <p style="margin:0;font-size:15px;color:#5d6475">Drag: slide your thumb anywhere, like a joystick. Point: the snake heads toward your finger.</p>
+      <p class="note" style="margin:0;font-size:15px">Drag: slide your thumb anywhere, like a joystick. Point: the snake heads toward your finger.</p>
       <button class="btn" id="sOk" style="--c:var(--plum)">Done</button>
     </div>
   </div>
@@ -205,7 +281,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
   </div>
 
   <div id="over" class="modal" hidden>
-    <div class="sheet">
+    <div class="sheet beam">
       <h2>Game over</h2>
       <p id="oCause"></p>
       <div id="oScore">0</div>
@@ -217,7 +293,6 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
   </div>
 </div>
 
-<script async src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
 {
 'use strict';
@@ -748,47 +823,81 @@ function bcTransport(code){
     peers(){const now=Date.now(),out=[{id,st:mine,me:true,age:0}];for(const[k,v]of states){if(now-v.t>15000){states.delete(k);continue}out.push({id:k,st:v.st,me:false,age:now-v.t})}return out},
     send(st){mine=st;ch.postMessage({id,st})},leave(){ch.postMessage({id,gone:1});ch.close()}};
 }
-function peerTransport(code){
-  return new Promise(resolve=>{
-    const HID='noodle-arena-room-'+code.toLowerCase(),states=new Map(),conns=new Map();
-    let peer=null,myId=null,relay=false,hostConn=null,mine=null,lastSend=0,done=false,dead=false;
-    const finish=v=>{if(!done){done=true;resolve(v)}};
-    setTimeout(()=>{if(!done){dead=true;try{peer&&peer.destroy()}catch(_){}finish(null)}},15000);
-    const recv=(id,st)=>{if(st&&typeof st==='object')states.set(id,{st,t:Date.now()})};
-    function asRelay(){
-      const p=new Peer(HID);peer=p;
-      p.on('open',id=>{myId=id;relay=true;finish(api)});
-      p.on('connection',c=>{
-        c.on('open',()=>{conns.set(c.peer,c);for(const[id,v]of states)c.send({id,st:v.st});if(mine)c.send({id:myId,st:mine})});
-        c.on('data',m=>{if(!m||typeof m!=='object')return;recv(c.peer,m.st);for(const o of conns.values())if(o!==c&&o.open)o.send({id:c.peer,st:m.st})});
-        c.on('close',()=>{conns.delete(c.peer);states.delete(c.peer);for(const o of conns.values())if(o.open)o.send({id:c.peer,gone:1})});
-      });
-      p.on('error',e=>{if(e.type==='unavailable-id'){p.destroy();asClient()}else if(!done){p.destroy();finish(null)}});
-      p.on('disconnected',()=>{if(!dead)try{p.reconnect()}catch(_){}});
-    }
-    function asClient(){
-      const p=new Peer();peer=p;
-      p.on('open',id=>{myId=id;const c=p.connect(HID,{serialization:'json'});
-        c.on('open',()=>{hostConn=c;relay=false;finish(api)});
-        c.on('data',m=>{if(!m||typeof m.id!=='string')return;if(m.gone)states.delete(m.id);else recv(m.id,m.st)});
-        c.on('close',()=>{hostConn=null;if(dead)return;states.clear();p.destroy();setTimeout(()=>{if(!dead)asRelay()},Math.random()*800)});
-      });
-      p.on('error',e=>{if(e.type==='peer-unavailable'){p.destroy();setTimeout(()=>{if(!dead)asRelay()},Math.random()*600)}else if(!done){p.destroy();finish(null)}});
-    }
-    const api={me:()=>myId,
-      peers(){const now=Date.now(),out=[{id:myId,st:mine,me:true,age:0}];for(const[k,v]of states){if(k===myId)continue;if(now-v.t>15000){states.delete(k);continue}out.push({id:k,st:v.st,me:false,age:now-v.t})}return out},
-      send(st){mine=st;const now=Date.now();if(now-lastSend<45)return;lastSend=now;
-        if(relay){for(const o of conns.values())if(o.open)o.send({id:myId,st})}else if(hostConn&&hostConn.open)hostConn.send({st})},
-      leave(){dead=true;try{peer&&peer.destroy()}catch(_){}}};
-    asRelay();
+/* Relay transport: every phone keeps a secure WebSocket to public MQTT relays
+   (no direct phone-to-phone link, so mobile data, Wi-Fi and locked-down NATs
+   all work). Messages are AES-GCM encrypted with a key made from the room code. */
+const MQ_BROKERS=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://test.mosquitto.org:8081/mqtt','wss://mqtt.eclipseprojects.io/mqtt'];
+function mqBrokers(){const m=/[?&]mq=([^&]+)/.exec(location.search);if(m){const l=decodeURIComponent(m[1]).split(',').filter(u=>/^wss?:\/\/(localhost|127\.0\.0\.1)(:\d+)?\//.test(u));if(l.length)return l}return MQ_BROKERS}
+const TE=new TextEncoder(),TD=new TextDecoder();
+function cat(...ps){let n=0;for(const p of ps)n+=p.length;const o=new Uint8Array(n);let i=0;for(const p of ps){o.set(p,i);i+=p.length}return o}
+const u8=a=>Uint8Array.from(a),mqBin=b=>cat(u8([b.length>>8,b.length&255]),b),mqStr=s=>mqBin(TE.encode(s));
+function mqPkt(h,body){const len=[];let n=body.length;do{let d=n&127;n>>=7;if(n)d|=128;len.push(d)}while(n);return cat(u8([h]),u8(len),body)}
+function mqConn(url,cid,sub,pubTopic,onMsg,onUp){
+  const S={up:false,ws:null,closed:false,retry:0,rt:0};
+  function later(){if(S.closed)return;clearTimeout(S.rt);S.rt=setTimeout(open,Math.min(6000,700*(++S.retry)))}
+  function open(){
+    if(S.closed||S.ws)return;let ws;try{ws=new WebSocket(url,'mqtt')}catch(e){later();return}
+    S.ws=ws;ws.binaryType='arraybuffer';let buf=new Uint8Array(0),ping=0;
+    const drop=()=>{if(S.ws!==ws)return;S.ws=null;S.up=false;clearInterval(ping);try{ws.close()}catch(e){}later()};
+    ws.onopen=()=>{ws.send(mqPkt(0x10,cat(mqStr('MQTT'),u8([4,2,0,30]),mqStr(cid))));ping=setInterval(()=>{if(ws.readyState===1)ws.send(u8([0xC0,0]))},15000)};
+    ws.onmessage=e=>{
+      const d=new Uint8Array(e.data);buf=buf.length?cat(buf,d):d;
+      while(buf.length>=2){
+        let mul=1,len=0,i=1,b;do{if(i>=buf.length)return;b=buf[i++];len+=(b&127)*mul;mul*=128}while((b&128)&&i<5);
+        if(buf.length<i+len)return;
+        const h=buf[0],body=buf.subarray(i,i+len);buf=buf.subarray(i+len);
+        const type=h>>4;
+        if(type===2){if(body[1]!==0){drop();return}ws.send(mqPkt(0x82,cat(u8([0,1]),mqStr(sub),u8([0]))))}
+        else if(type===9){if(!S.up){S.up=true;S.retry=0;onUp()}}
+        else if(type===3){const tl=(body[0]<<8)|body[1];onMsg(body.slice(2+tl+((h>>1&3)?2:0)),S)}
+      }
+    };
+    ws.onclose=drop;ws.onerror=drop;
+  }
+  S.pub=b=>{const ws=S.ws;if(S.up&&ws&&ws.readyState===1&&ws.bufferedAmount<48000)ws.send(mqPkt(0x30,cat(mqStr(pubTopic),b)))};
+  S.kick=()=>{if(!S.ws&&!S.closed){clearTimeout(S.rt);S.retry=0;open()}};
+  S.close=last=>{S.closed=true;clearTimeout(S.rt);const ws=S.ws;if(ws){try{if(last)S.pub(last);ws.send(u8([0xE0,0]));ws.close()}catch(e){}}S.ws=null;S.up=false};
+  open();return S;
+}
+async function mqKeys(code){
+  const raw=TE.encode('noodle-arena/rooms/'+code.toLowerCase()),h=new Uint8Array(await crypto.subtle.digest('SHA-256',raw));
+  const topic='noodlearena2/'+Array.from(h.slice(0,10),b=>b.toString(16).padStart(2,'0')).join('');
+  const base=await crypto.subtle.importKey('raw',raw,'PBKDF2',false,['deriveKey']);
+  const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:TE.encode('noodle-arena-salt-v2'),iterations:60000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+  return{topic,key};
+}
+function mqTransport(code){
+  return new Promise(async resolve=>{
+    let K;try{K=await mqKeys(code)}catch(e){resolve(null);return}
+    const id=Math.random().toString(36).slice(2,12),states=new Map(),conns=[];
+    let mine=null,seq=0,lastSend=0,sending=false,done=false;
+    const enc=async o=>{const iv=crypto.getRandomValues(new Uint8Array(12));return cat(iv,new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},K.key,TE.encode(JSON.stringify(o)))))};
+    const onMsg=async(b,c)=>{
+      if(b.length<30||b.length>200000)return;let o;
+      try{o=JSON.parse(TD.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b.subarray(0,12)},K.key,b.subarray(12))))}catch(e){return}
+      if(!o||typeof o.i!=='string'||o.i.length>16||o.i===id||!isNum(o.q))return;
+      if(c)c.heard=Date.now();const cur=states.get(o.i);if(cur&&o.q<=cur.q)return;
+      if(o.g)states.set(o.i,{gone:true,q:o.q,t:Date.now()});
+      else if(o.s&&typeof o.s==='object')states.set(o.i,{st:o.s,q:o.q,t:Date.now()});
+    };
+    const vis=()=>{if(!document.hidden)for(const c of conns)c.kick()};
+    const api={me:()=>id,
+      peers(){const now=Date.now(),out=[{id,st:mine,me:true,age:0}];
+        for(const[k,v]of states){if(now-v.t>20000){states.delete(k);continue}if(!v.gone)out.push({id:k,st:v.st,me:false,age:now-v.t})}return out},
+      send(st){mine=st;const now=Date.now();if(sending||now-lastSend<50)return;lastSend=now;sending=true;
+        enc({i:id,q:++seq,s:st}).then(b=>{sending=false;const t=Date.now();let n=0;for(const c of conns)if(c.up){if(n<2){n++;c.pub(b)}else if(t-(c.heard||0)<5000)c.pub(b)}},()=>{sending=false})},
+      leave(){document.removeEventListener('visibilitychange',vis);enc({i:id,q:++seq,g:1}).then(b=>{for(const c of conns)c.close(b)},()=>{for(const c of conns)c.close()})},
+      relays:()=>conns.filter(c=>c.up).length};
+    const up=()=>{if(!done){done=true;clearTimeout(to);resolve(api)}};
+    for(const url of mqBrokers())conns.push(mqConn(url,'na'+id+((Math.random()*1e4)|0),K.topic+'/+',K.topic+'/'+id,onMsg,up));
+    document.addEventListener('visibilitychange',vis);
+    const to=setTimeout(()=>{if(!done){done=true;for(const c of conns)c.close();resolve(null)}},12000);
   });
 }
 async function connectTransport(code){
   if(/[?&]bc\b/.test(location.search)&&window.BroadcastChannel)return bcTransport(code);
   if(window.claude&&typeof window.claude.use==='function'){let room=null;try{room=await window.claude.use('room')}catch(e){}if(room)return roomTransport(room,code)}
-  if(!window.Peer)await new Promise(r=>setTimeout(r,2500));
-  if(window.Peer)return peerTransport(code);
-  return null;
+  return mqTransport(code);
 }
 let mpBusy=false;
 async function mpGo(raw,create){
@@ -798,18 +907,18 @@ async function mpGo(raw,create){
   mpBusy=true;mpMsg('Connecting to room '+code+'…');
   let t=null;try{t=await connectTransport(code)}catch(e){t=null}
   mpBusy=false;
-  if(!t){mpMsg('Could not connect to room '+code+'. Check your internet connection and try again.');return}
+  if(!t){mpMsg('Could not reach the game relays. Check your internet connection and try again. On work or school Wi-Fi, try mobile data.');return}
   Object.assign(net,{on:true,t,code,nick,host:false,he:0,joinT:Date.now(),lastHostSeen:0,dead:[],nextBotId:1,lastHostSt:null,online:1,spawnIn:2,me:null,rm:false});
-  net.reps.clear();net.known.clear();net.lnSeen.clear();love.ln=null;love.parts=[];net.mg='';love.best=store.get('coupleBest',0)|0;love.saved=love.best;love.recAtStart=love.best;love.celebrated=false;love.sum=0;love.traps=0;love.rings=[];
+  net.reps.clear();net.known.clear();net.lnSeen.clear();love.confettiDone=false;love.ln=null;love.parts=[];net.mg='';love.best=store.get('coupleBest',0)|0;love.saved=love.best;love.recAtStart=love.best;love.celebrated=false;love.sum=0;love.traps=0;love.rings=[];
   try{history.replaceState(null,'','#room-'+code.toLowerCase())}catch(e){}
   newWorld(dKey,false);player=null;cam.x=0;cam.y=0;
   ['#home','#diff','#over','#pause','#mp'].forEach(i=>show(i,false));show('#hud',true);
-  $('#lvl').textContent='ROOM '+code;$('#score').textContent='0';$('#roomChip').hidden=false;$('#roomChip').textContent='Joining…';
+  $('#lvl').textContent='ROOM '+code;hudTarget=hudShown=0;$('#score').textContent='0';$('#roomChip').hidden=false;$('#roomChip').textContent='Joining…';
   state='play';AU.mode='game';toast('Joined room '+code+'. Tap the purple badge to invite.');
   if(create&&settings.roomType==='love'){settings.mono=cleanMono($('#mpMono').value)||'CB';store.set('mono',settings.mono);net.mg=settings.mono;applyMode(true)}
 }
 function applyMode(on){
-  net.rm=on;$('#loveBtn').hidden=!on;$('#notes').hidden=true;$('#lvl').textContent=(on?'\u2665 ':'')+'ROOM '+net.code;
+  net.rm=on;document.body.classList.toggle('love',on);$('#loveBtn').hidden=!on;$('#notes').hidden=true;$('#lvl').textContent=(on?'\u2665 ':'')+'ROOM '+net.code;
   if(state!=='menu')AU.mode=on?'love':'game';
   if(on)toast('Romantic mode \u2665 you can\u2019t crash into each other');
 }
@@ -912,26 +1021,40 @@ const lbEl=$('#lb');
 function refreshBoard(){
   const alive=snakes.filter(s=>s.alive).sort((a,b)=>b.mass-a.mass);leader=alive[0]||null;
   if(state!=='play'&&state!=='dying')return;
+  if(net.on){const rc=$('#roomChip');rc.classList.toggle('off',!!(net.t&&net.t.relays&&net.t.relays()===0))}
   if(net.on)$('#roomChip').textContent=net.rm?'\u2665 Us '+love.sum+' \u00b7 Best '+love.best:net.online+' online \u00b7 Invite';
-  $('#score').textContent=player?Math.floor(player.mass):0;
+  hudTarget=player?Math.floor(player.mass):0;
   const rows=alive.slice(0,8);lbEl.textContent='';
   const add=(rank,s)=>{const li=document.createElement('li'),b=document.createElement('b'),sp=document.createElement('span');
     b.textContent=rank+' '+(s.isP?'YOU':(s.isFriend?'\u2605 ':'')+s.name);sp.textContent=Math.floor(s.mass);if(s.isP)li.className='me';else if(s.isFriend)li.className='fr';else li.style.color=s.skin.main;li.append(b,sp);lbEl.append(li)};
   rows.forEach((s,i)=>add(i+1,s));
   if(player&&player.alive&&!rows.includes(player))add(alive.indexOf(player)+1,player);
 }
+let hudTarget=0,hudShown=0,hudPop=0,hudAcc=0;
+function tickScore(dt){
+  if(Math.abs(hudTarget-hudShown)<.5)hudShown=hudTarget;else{if(hudTarget-hudShown>=8&&hudPop<=0){hudPop=.18;$('#score').classList.add('pop')}hudShown+=(hudTarget-hudShown)*Math.min(1,dt*9)}
+  if(hudPop>0&&(hudPop-=dt)<=0)$('#score').classList.remove('pop');
+  hudAcc+=dt;if(hudAcc<.08)return;hudAcc=0;
+  const v=String(Math.round(hudShown)),el=$('#score');if(el.textContent!==v)el.textContent=v;
+}
+function countUp(el,to,ms){const t0=performance.now();const step=now=>{const k=Math.min(1,(now-t0)/ms),e=1-Math.pow(1-k,3);el.textContent=Math.round(to*e);if(k<1&&!$('#over').hidden)requestAnimationFrame(step);else el.textContent=to};el.textContent='0';requestAnimationFrame(step)}
+function confetti(n){const host=$('#over'),cols=document.body.classList.contains('love')?['#ff4d8d','#ffc2d6','#e0457b','#fff','#c04fd8']:['#ff3d6e','#ffd23f','#10b6ee','#5ac84b','#8a4fd8','#fff'];
+  if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+  for(let i=0;i<n;i++){const d=document.createElement('i');d.className='confetti';d.style.left=(Math.random()*100)+'%';d.style.background=cols[i%cols.length];host.append(d);
+    const dx=(Math.random()-.5)*160,rot=(Math.random()-.5)*1080,dur=1800+Math.random()*1400;
+    const a=d.animate([{transform:'translate(0,0) rotate(0)',opacity:1},{transform:`translate(${dx}px,${innerHeight*1.05}px) rotate(${rot}deg)`,opacity:.9}],{duration:dur,delay:Math.random()*350,easing:'cubic-bezier(.25,.6,.45,1)',fill:'forwards'});a.onfinish=()=>d.remove()}}
 let toastT=0;function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),1800)}
 const show=(id,on)=>{$(id).hidden=!on};
 function bestLine(){const b=DKEYS.map(k=>DIFF[k].label+' '+store.get('best_'+k,0)).join('  ·  ');{const cb=store.get('coupleBest',0)|0;$('#bestLine').textContent='Best: '+b+(cb?'  \u00b7  Couple \u2665 '+cb:'')}}
-function goMenu(){if(net.on){netLeave();newWorld(dKey)}state='menu';player=null;AU.mode='menu';['#hud','#diff','#pause','#over','#mp'].forEach(i=>show(i,false));show('#home',true);bestLine()}
-function startGame(){if(net.on)netLeave();newWorld(dKey);spawnPlayer()}
+function goMenu(){document.body.classList.remove('love');if(net.on){netLeave();newWorld(dKey)}state='menu';player=null;AU.mode='menu';['#hud','#diff','#pause','#over','#mp'].forEach(i=>show(i,false));show('#home',true);bestLine()}
+function startGame(){document.body.classList.remove('love');if(net.on)netLeave();newWorld(dKey);spawnPlayer()}
 function spawnPlayer(){
   let px=0,py=0,bestD=-1,near=null;
   if(net.on&&net.rm)near=snakes.find(s=>s.isFriend&&s.alive)||null;
   if(near){const sd=Math.random()<.5?-1:1;px=clamp(near.hx+Math.cos(near.a+sd*Math.PI/2)*170-Math.cos(near.a)*60,-WORLD_R*.85,WORLD_R*.85);py=clamp(near.hy+Math.sin(near.a+sd*Math.PI/2)*170-Math.sin(near.a)*60,-WORLD_R*.85,WORLD_R*.85)}
   else for(let t=0;t<40;t++){const[x,y]=inCircle(WORLD_R*.6);let md=1e9;for(const s of snakes)for(let i=0;i<s.xs.length;i+=3)md=Math.min(md,Math.hypot(s.xs[i]-x,s.ys[i]-y));if(md>bestD){bestD=md;px=x;py=y}if(md>500)break}
   player=new Snake(px,py,near?near.a:Math.random()*TAU,10,SKINS[settings.skin]||SKINS[0],'You',true);snakes.push(player);
-  cam.x=player.hx;cam.y=player.hy;kills=0;tAlive=0;steerFade=0;stick.id=null;boostHeld=false;mouseDown=false;net.sp++;net.myKb='';deathBy='';
+  cam.x=player.hx;cam.y=player.hy;hudShown=hudTarget=10;kills=0;tAlive=0;steerFade=0;stick.id=null;boostHeld=false;mouseDown=false;net.sp++;net.myKb='';deathBy='';
   $('#lvl').textContent=net.on?(net.rm?'\u2665 ':'')+'ROOM '+net.code:D.label.toUpperCase();$('#loveBtn').hidden=!(net.on&&net.rm);love.kissT=time-10;bb.className=settings.side;$('#roomChip').hidden=!net.on;
   ['#home','#diff','#over','#pause','#mp'].forEach(i=>show(i,false));show('#hud',true);state='play';lbT=0;AU.mode=net.on&&net.rm?'love':'game';SFX.start();if(near)toast('Back beside '+near.name+' \u2665');
 }
@@ -940,9 +1063,10 @@ function showOver(){
   state='over';const sc=Math.floor(player.mass_final||0);const key='best_'+dKey,best=net.on?store.get(key,0):Math.max(store.get(key,0),sc);if(!net.on)store.set(key,best);$('#oMenu').textContent=net.on?'Leave room':'Menu';
   $('#oCause').textContent=deathBy?'You crashed into '+deathBy:'You hit the arena wall';
   {const pt=net.on&&net.rm?snakes.find(s=>s.isFriend&&s.alive):null;$('#oAgain').textContent=pt?'Respawn beside '+pt.name:'Play again'}
-  $('#oScore').textContent=sc;$('#oRank').textContent='#'+lastRank;$('#oKills').textContent=kills;
+  countUp($('#oScore'),sc,900);$('#oRank').textContent='#'+lastRank;$('#oKills').textContent=kills;
   const t=Math.floor(tAlive);$('#oTime').textContent=Math.floor(t/60)+':'+String(t%60).padStart(2,'0');
   $('#oBest').textContent=net.on?(net.rm?'\u2665 Couple best: '+love.best+(love.celebrated?' (new record!)':'')+(love.traps?' \u00b7 Heart traps: '+love.traps:''):'Room '+net.code+' \u00b7 '+net.online+' online'):(sc>=best&&sc>10?'New best! ':'Best ')+'on '+D.label+': '+best;show('#over',true);
+  if(net.on?(net.rm&&love.celebrated&&!love.confettiDone&&(love.confettiDone=true)):(sc>=best&&sc>10))setTimeout(()=>confetti(70),350);
 }
 
 function face(k){
@@ -996,9 +1120,9 @@ const mpMsg=m=>{$('#mpStatus').textContent=m};
 const MP_HINT='Create a room, then send your friends the 4-letter code. They open this same game and tap Join. Bots use the room creator\u2019s difficulty.';
 function openMP(code){show('#home',false);show('#mp',true);$('#mpMono').value=settings.mono;$('#mpName').value=store.get('nick','');if(code)$('#mpCode').value=code;roomTypeUI()}
 $('#bMP').onclick=()=>openMP('');
-$('#mpBack').onclick=()=>{show('#mp',false);show('#home',true);AU.mode='menu'};
+$('#mpBack').onclick=()=>{show('#mp',false);show('#home',true);AU.mode='menu';document.body.classList.remove('love')};
 $('#mpCreate').onclick=()=>{let c='';for(let i=0;i<4;i++)c+=CODE_CH[(Math.random()*CODE_CH.length)|0];mpGo(c,true)};
-function roomTypeUI(){const lv=settings.roomType==='love',b=$('#mpCreate');$('#monoFld').hidden=!lv;b.textContent=lv?'Create romantic room':'Create room';b.style.setProperty('--c',lv?'#e0457b':'#8a4fd8');if(!$('#mp').hidden&&state==='menu')AU.mode=lv?'love':'menu';
+function roomTypeUI(){const lv=settings.roomType==='love',b=$('#mpCreate');$('#monoFld').hidden=!lv;b.textContent=lv?'Create romantic room':'Create room';b.style.setProperty('--c',lv?'#e0457b':'#8a4fd8');if(!$('#mp').hidden&&state==='menu'){AU.mode=lv?'love':'menu';document.body.classList.toggle('love',lv)}
   mpMsg(lv?'Romantic mode for two: you can\u2019t crash into each other, stay close to grow twice as fast, touch heads to kiss (+15 each), circle a bot together for a Heart Trap bonus, and send love notes with the heart button, or type your own. Your initials appear as big logos across the arena. Your partner joins with the code, and you share a couple score with a best record.':MP_HINT)}
 segInit('#optRoom','roomType',roomTypeUI);
 function renderNotes(){
@@ -1018,20 +1142,21 @@ $('#notes').onclick=e=>{const t=e.target;if(!t||t.tagName!=='BUTTON')return;if(t
 $('#mpJoin').onclick=()=>mpGo($('#mpCode').value);
 $('#mpCode').addEventListener('keydown',e=>{if(e.key==='Enter')mpGo($('#mpCode').value)});
 $('#roomChip').onclick=()=>{
-  const inv='Join my Noodle Arena room: '+net.code+(window.claude?'':' '+location.href.split('#')[0]+'#room-'+net.code.toLowerCase());
-  try{navigator.clipboard.writeText(inv).then(()=>toast('Invite copied! Room '+net.code),()=>toast('Room code: '+net.code))}catch(e){toast('Room code: '+net.code)}};
+  const link=window.claude?'':location.href.split('#')[0].split('?')[0]+'#room-'+net.code.toLowerCase(),inv='Join my Noodle Arena room: '+net.code+(link?' '+link:'');
+  const copy=()=>{try{navigator.clipboard.writeText(inv).then(()=>toast('Invite copied! Room '+net.code),()=>toast('Room code: '+net.code))}catch(e){toast('Room code: '+net.code)}};
+  if(navigator.share&&link)navigator.share({title:'Noodle Arena',text:'Join my Noodle Arena room: '+net.code,url:link}).catch(e=>{if(!e||e.name!=='AbortError')copy()});else copy()};
 document.addEventListener('pointerdown',auInit,true);document.addEventListener('keydown',auInit,true);
 document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('button'))SFX.click()},true);
 $('#oMenu').onclick=goMenu;
 
 /* ---------- boot ---------- */
 newWorld(dKey);goMenu();
-if(/[?&]bc\b/.test(location.search))window.__dbg={net,get player(){return player},get snakes(){return snakes},get kills(){return kills},get foods(){return foods.length},kill,trapCheck,get love(){return love}};
+if(/[?&](bc\b|mq=)/.test(location.search))window.__dbg={net,get player(){return player},get snakes(){return snakes},get kills(){return kills},get foods(){return foods.length},kill,trapCheck,get love(){return love}};
 {const hm=location.hash.match(/^#room-([a-z0-9]{4})$/i);if(hm)openMP(hm[1].toUpperCase())}
 let last=performance.now();
 function frame(now){
   const dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;
-  if(state!=='paused')update(dt);render(dt);requestAnimationFrame(frame);
+  if(state!=='paused')update(dt);render(dt);if(state==='play'||state==='dying')tickScore(dt);requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
 }
