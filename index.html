@@ -169,6 +169,22 @@ body.love .seg button.on{background:linear-gradient(180deg,#ff6ea0,#e0457b);box-
 #hud .hb{background:rgba(12,14,22,.45);border:1px solid var(--line)}
 #score{transition:transform .15s}
 #score.pop{transform:scale(1.18);color:#ffd23f}
+#lgBar{width:96px;height:4px;margin:5px auto 0;border-radius:3px;background:rgba(255,255,255,.16);overflow:hidden}
+#lgBar i{display:block;height:100%;width:0;border-radius:3px;background:var(--lg,#ffd23f);transition:width .3s}
+#portal{position:absolute;inset:0;z-index:5;pointer-events:none;display:flex;justify-content:center;align-items:flex-start;padding-top:calc(env(safe-area-inset-top,0px) + 12vh)}
+#portal::before{content:'';position:absolute;inset:0;background:radial-gradient(circle at 50% 50%,#fff 0,var(--pg) 20%,var(--pb) 64%);animation:pIn .6s ease-in forwards}
+#portal.in::before{animation:pOut 1.4s .2s ease-out forwards}
+@keyframes pIn{from{clip-path:circle(0% at 50% 50%);opacity:.7}to{clip-path:circle(75% at 50% 50%);opacity:1}}
+@keyframes pOut{from{opacity:1}to{opacity:0}}
+#pCard{position:relative;text-align:center;opacity:0;text-shadow:0 2px 14px rgba(0,0,0,.6);padding:0 16px}
+#portal.in #pCard{animation:pCard 3s ease forwards}
+@keyframes pCard{0%{opacity:0;transform:scale(.7)}12%{opacity:1;transform:scale(1)}80%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1.04)}}
+#pCard small{display:block;font-size:13px;letter-spacing:.32em;font-weight:600;color:var(--pg)}
+#pCard h2{margin:2px 0 6px;font-size:clamp(40px,11vw,64px);line-height:1;font-weight:700;color:#fff}
+#pCmp{width:220px;height:124px;display:block;margin:0 auto}
+#lb{transition:opacity .3s}
+#hud.portaling #lb{opacity:0}
+#pInfo{margin:4px 0;font-size:15px;color:#fff;white-space:pre-line;line-height:1.45}
 #lb{width:170px}
 #lb li:first-child b::before{content:'\265B  ';color:#ffd23f}
 #roomChip{background:linear-gradient(90deg,rgba(138,79,216,.85),rgba(90,63,216,.8));border:1px solid rgba(255,255,255,.18);padding-left:24px;box-shadow:0 6px 16px -6px rgba(138,79,216,.8)}
@@ -212,7 +228,7 @@ body.love #roomChip{background:linear-gradient(90deg,rgba(255,77,141,.88),rgba(1
 
   <div id="hud" hidden>
     <button class="hb" id="bBack" aria-label="Back"><svg width="26" height="26" viewBox="0 0 24 24"><path d="M15 4 7 12l8 8" fill="none" stroke="#fff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-    <div id="scoreBox"><div id="lvl">NORMAL</div><div id="score">10</div></div>
+    <div id="scoreBox"><div id="lvl">NORMAL</div><div id="score">10</div><div id="lgBar"><i></i></div></div>
     <button id="roomChip" hidden></button>
     <button class="hb" id="bPause" aria-label="Pause"><svg width="24" height="24" viewBox="0 0 24 24"><rect x="5" y="4" width="4.5" height="16" rx="2" fill="#fff"/><rect x="14.5" y="4" width="4.5" height="16" rx="2" fill="#fff"/></svg></button>
     <ol id="lb"></ol>
@@ -222,6 +238,7 @@ body.love #roomChip{background:linear-gradient(90deg,rgba(255,77,141,.88),rgba(1
     <button id="loveBtn" hidden aria-label="Send a love note"><svg width="34" height="34" viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.5 2.9 4.5 6.6 4.5c2.2 0 3.9 1.3 5.4 3.2 1.5-1.9 3.2-3.2 5.4-3.2 3.7 0 5.7 4 4.2 7.3C19.5 16.4 12 21 12 21z" fill="#fff"/></svg></button>
     <div id="skills" class="left"></div>
     <div id="skAct" class="left"></div>
+    <div id="portal" hidden><div id="pCard"><small id="pLeague"></small><h2 id="pName"></h2><svg id="pCmp" viewBox="0 0 220 124"></svg><div id="pInfo"></div></div></div>
     <div id="boost" class="left" aria-label="Boost"><svg width="44" height="44" viewBox="0 0 44 44" fill="none" stroke="rgba(255,255,255,.75)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M10 22 22 11l12 11"/><path d="M10 34 22 23l12 11"/></svg></div>
   </div>
 
@@ -429,6 +446,58 @@ const tile=(()=>{
   return c;
 })();
 
+/* ---------- leagues ----------
+   Every 10,000 points you break through to a new league: a new world with its own
+   look and bigger snakes. Your length is banked into your score (so the score never
+   drops) and you start that league as a smaller snake among bigger ones. */
+const LEAGUE_STEP=10000;
+const THEMES=[
+  {name:'Arena',bg:'#181a22',wall:[255,70,110],glow:'#ff4d8d'},
+  {name:'Jungle',bg:'#0e1c13',ink:'#1b3523',ink2:'#2a4c32',wall:[94,227,106],glow:'#5ee36a',pat:'leaves',seed:41,food:['#3ddc84','#b8ff3c','#7dff6a','#ffd23f','#ff9f1c','#1fe0d0','#ff4d6d','#c6ff8a']},
+  {name:'Ocean',bg:'#0a1830',ink:'#15305a',ink2:'#21447a',wall:[46,197,255],glow:'#2ec5ff',pat:'waves',seed:53,food:['#2ec5ff','#1fe0d0','#7ae7ff','#ffffff','#ff8fab','#4d7cff','#a0f0ff','#ffd23f']},
+  {name:'Volcano',bg:'#1b0d0a',ink:'#3a1a12',ink2:'rgba(255,120,40,.4)',wall:[255,106,26],glow:'#ff6a1a',pat:'cracks',seed:67,food:['#ff4d1a','#ff9f1c','#ffd23f','#ff2d55','#ffb36b','#fff3a8','#ff6a3d','#ffcc4d']},
+  {name:'Glacier',bg:'#101a26',ink:'#22374d',ink2:'#2d4864',wall:[168,232,255],glow:'#a8e8ff',pat:'flakes',seed:79,food:['#ffffff','#bfefff','#7ae7ff','#c7b8ff','#a0c4ff','#e0fbff','#9bf6ff','#d6ccff']},
+  {name:'Cosmos',bg:'#0b0918',ink:'#221b46',ink2:'#33296a',wall:[166,108,255],glow:'#a66cff',pat:'stars',seed:97,food:['#a66cff','#ff5ec4','#ffd23f','#4d7cff','#ffffff','#1fe0d0','#c77dff','#ff8fab']}
+];
+let league=0,bank=0,leagueFree=false,portal=null,revealT=0,nearHint=-1;
+const themeOf=L=>THEMES[L%THEMES.length];
+const leagueName=L=>themeOf(L).name+(L>=THEMES.length?' '+(Math.floor(L/THEMES.length)+1):'');
+const botMul=L=>1+.5*Math.min(L,6);
+const startMass=L=>L?10+30*Math.min(L,5):10;
+const score=()=>bank+(player?player.mass:0);
+const natSprOf=L=>{const th=themeOf(L);return th.food?(th.spr||(th.spr=th.food.map(h=>dotSprite(hexRgb(h),false)))):NAT_SPR};
+const PATTERNS={
+  leaves(g,sr,rp,th){
+    for(let k=0;k<46;k++){const x=sr()*640,y=sr()*640,a=sr()*TAU,L=28+sr()*40,w=L*(.28+sr()*.12);
+      rp(()=>{g.save();g.translate(x,y);g.rotate(a);g.beginPath();g.moveTo(0,0);g.quadraticCurveTo(L*.5,-w,L,0);g.quadraticCurveTo(L*.5,w,0,0);g.fillStyle=th.ink;g.fill();
+        g.beginPath();g.moveTo(-6,0);g.lineTo(L*.85,0);g.strokeStyle=th.ink2;g.lineWidth=3;g.stroke();g.restore()})}},
+  waves(g,sr,rp,th){
+    for(let k=0;k<34;k++){const x=sr()*640,y=sr()*640,L=70+sr()*90,amp=5+sr()*5,wl=26+sr()*14;
+      rp(()=>{g.beginPath();for(let t=0;t<=L;t+=3){const yy=y+Math.sin(t/wl*TAU)*amp;t?g.lineTo(x+t,yy):g.moveTo(x,yy)}g.strokeStyle=th.ink;g.lineWidth=7;g.stroke()})}
+    for(let k=0;k<40;k++){const x=sr()*640,y=sr()*640,r=3+sr()*8;rp(()=>{g.beginPath();g.arc(x,y,r,0,TAU);g.strokeStyle=th.ink2;g.lineWidth=2.5;g.stroke()})}},
+  cracks(g,sr,rp,th){
+    for(let k=0;k<30;k++){let x=sr()*640,y=sr()*640,a=sr()*TAU;const pts=[[x,y]];for(let i=0;i<6;i++){a+=(sr()-.5)*1.4;const d=14+sr()*18;x+=Math.cos(a)*d;y+=Math.sin(a)*d;pts.push([x,y])}
+      rp(()=>{g.beginPath();pts.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.strokeStyle=th.ink;g.lineWidth=6;g.stroke()})}
+    for(let k=0;k<60;k++){const x=sr()*640,y=sr()*640,r=1.5+sr()*3;rp(()=>{g.beginPath();g.arc(x,y,r,0,TAU);g.fillStyle=th.ink2;g.fill()})}},
+  flakes(g,sr,rp,th){
+    for(let k=0;k<30;k++){const x=sr()*640,y=sr()*640,R=9+sr()*14,a0=sr();
+      rp(()=>{g.save();g.translate(x,y);g.rotate(a0);g.strokeStyle=th.ink;g.lineWidth=3.5;g.beginPath();
+        for(let i=0;i<6;i++){const b=i*TAU/6,c=Math.cos(b),sn=Math.sin(b),bx=c*R*.55,by=sn*R*.55;g.moveTo(0,0);g.lineTo(c*R,sn*R);
+          for(const q of[.6,-.6]){g.moveTo(bx,by);g.lineTo(bx+Math.cos(b+q)*R*.35,by+Math.sin(b+q)*R*.35)}}
+        g.stroke();g.restore()})}
+    for(let k=0;k<26;k++){const x=sr()*640,y=sr()*640,r=2+sr()*3;rp(()=>{g.beginPath();g.arc(x,y,r,0,TAU);g.fillStyle=th.ink2;g.fill()})}},
+  stars(g,sr,rp,th){
+    for(let k=0;k<170;k++){const x=sr()*640,y=sr()*640,r=.8+sr()*1.6,al=.15+sr()*.4;rp(()=>{g.globalAlpha=al;g.beginPath();g.arc(x,y,r,0,TAU);g.fillStyle='#e8e4ff';g.fill();g.globalAlpha=1})}
+    for(let k=0;k<12;k++){const x=sr()*640,y=sr()*640,R=5+sr()*6;rp(()=>{g.fillStyle='#cfc6ff';g.globalAlpha=.4;g.beginPath();g.moveTo(x,y-R);g.quadraticCurveTo(x,y,x+R,y);g.quadraticCurveTo(x,y,x,y+R);g.quadraticCurveTo(x,y,x-R,y);g.quadraticCurveTo(x,y,x,y-R);g.fill();g.globalAlpha=1})}
+    for(let k=0;k<4;k++){const x=sr()*640,y=sr()*640,R=12+sr()*14,a=sr()-.5;rp(()=>{g.beginPath();g.arc(x,y,R,0,TAU);g.fillStyle=th.ink;g.fill();g.save();g.translate(x,y);g.rotate(a);g.beginPath();g.ellipse(0,0,R*1.8,R*.45,0,0,TAU);g.strokeStyle=th.ink2;g.lineWidth=3;g.stroke();g.restore()})}}
+};
+const tileCache={};
+function leagueTile(L){const th=themeOf(L);if(!th.pat)return tile;if(tileCache[th.name])return tileCache[th.name];
+  const S=640,c=canvas(S),g=c.getContext('2d');let seed=th.seed;const sr=()=>(seed=seed*16807%2147483647)/2147483647;
+  g.fillStyle=th.bg;g.fillRect(0,0,S,S);g.lineCap='round';g.lineJoin='round';
+  const rp=f=>{for(const ox of[-S,0,S])for(const oy of[-S,0,S]){g.save();g.translate(ox,oy);f();g.restore()}};
+  PATTERNS[th.pat](g,sr,rp,th);return tileCache[th.name]=c}
+
 /* ---------- spatial grid ---------- */
 const gi=x=>{const c=((x+GOFF)/CELL)|0;return c<0?0:c>=GN?GN-1:c};
 class Grid{constructor(){this.c=Array.from({length:GN*GN},()=>[]);this.used=[]}
@@ -442,14 +511,14 @@ let snakes=[],foods=[],natCount=0,player=null,state='menu',dKey=store.get('diff'
 let fgTick=0,respawnQ=[],followBot=null,leader=null,kills=0,tAlive=0,deathT=0,deathBy='',time=0,lbT=0,lastRank=1;
 const cam={x:0,y:0,z:1};
 const settings={steer:store.get('steer','drag'),side:store.get('side','left'),skin:store.get('skin',0),music:store.get('music','on'),sound:store.get('sound','on'),roomType:store.get('roomType','classic'),mono:store.get('mono','CB')};
-const net={on:false,t:null,code:'',me:null,nick:'',host:false,he:0,joinT:0,lastHostSeen:0,reps:new Map(),dead:[],nextBotId:1,sp:0,myKb:'',spawnIn:0,online:1,lastHostSt:null,known:new Set(),rm:false,lnSeen:new Map(),claimed:new Map(),claims:[],bkDone:new Map(),off:new Map()};
+const net={on:false,t:null,code:'',me:null,nick:'',host:false,he:0,joinT:0,lastHostSeen:0,reps:new Map(),dead:[],nextBotId:1,sp:0,myKb:'',spawnIn:0,online:1,lastHostSt:null,known:new Set(),rm:false,lnSeen:new Map(),lgSeen:new Map(),pInfo:null,claimed:new Map(),claims:[],bkDone:new Map(),off:new Map()};
 const botTarget=()=>net.on?Math.min(D.bots,net.rm?30:45):D.bots;
 const isNum=v=>typeof v==='number'&&isFinite(v);
 const cleanNick=v=>String(v||'').replace(/[^\p{L}\p{N} _.\-]/gu,'').trim().slice(0,12);
 
 function inCircle(R){const r=Math.sqrt(Math.random())*R,a=Math.random()*TAU;return[Math.cos(a)*r,Math.sin(a)*r]}
 function addFood(x,y,v,r,spr,glow,life){const f={x,y,v,r,spr,glow,life,hs:(glow?HEART_GLOW:HEART_NAT)[(Math.random()*LOVE_COLS.length)|0],ph:Math.random()*TAU,dead:false,nat:life===Infinity};foods.push(f);if(f.nat)natCount++;return f}
-function addNatural(){const[x,y]=inCircle(WORLD_R-30),big=Math.random()<.08,v=big?2.5:1;addFood(x,y,v,big?7.5:rnd(4,5.6),NAT_SPR[(Math.random()*NAT_SPR.length)|0],false,Infinity)}
+function addNatural(){const[x,y]=inCircle(WORLD_R-30),big=Math.random()<.08,v=big?2.5:1,sp=natSprOf(league);addFood(x,y,v,big?7.5:rnd(4,5.6),sp[(Math.random()*sp.length)|0],false,Infinity)}
 
 class Snake{
   constructor(x,y,a,mass,skin,name,isP){
@@ -489,7 +558,7 @@ function freeName(){const used=new Set(snakes.map(s=>s.name));const pool=(net.rm
 const SPAWN_SAFE=1.6;
 const viewR=s=>600/(.85*clamp(Math.pow(10.5/s.r,.55),.5,1.1))+300;
 function spawnBot(initial){
-  const mass=initial?10+Math.pow(Math.random(),2.4)*D.maxMass:10+Math.pow(Math.random(),4)*D.maxMass*.5;
+  const mul=botMul(league),mass=initial?10+Math.pow(Math.random(),2.4)*D.maxMass*mul:10+Math.pow(Math.random(),4)*D.maxMass*.5*mul;
   const sk=SKINS[1+((Math.random()*(SKINS.length-1))|0)];
   const P=[];for(const q of snakes)if(q.alive&&(q.isP||q.isFriend))P.push([q.hx,q.hy,viewR(q)]);
   let best=null,bestScore=-1e9;
@@ -510,6 +579,54 @@ function newWorld(k,bots){
   orbs=[newOrb('revive')];for(let i=1;i<ORB_N;i++)orbs.push(newOrb());
   const nb=bots===false?0:botTarget();for(let i=0;i<nb;i++)spawnBot(true);
   for(const s of snakes)s.layout();
+}
+
+/* Swap the world for another league. The living player keeps its place; in a room
+   this league's friends and host take over (or this phone becomes the host). */
+function enterLeague(L){
+  league=L;leagueFree=L>0;nearHint=-1;
+  const P=player&&player.alive?player:null;
+  for(const r of net.reps.values())r.alive=false;net.reps.clear();
+  snakes=P?[P]:[];foods=[];natCount=0;respawnQ=[];followBot=null;
+  for(let i=0;i<FOOD_TARGET;i++)addNatural();
+  orbs=[newOrb('revive')];for(let i=1;i<ORB_N;i++)orbs.push(newOrb());
+  if(net.on){net.host=false;net.dead=[];net.lastHostSt=null;net.claimed.clear();net.claims=[];net.joinT=Date.now();net.lastHostSeen=0}
+  else for(let i=0;i<botTarget();i++)spawnBot(true);
+  for(const s of snakes)s.layout();
+  lvlText();
+}
+function lvlText(){$('#lvl').textContent=(league?leagueName(league).toUpperCase()+' \u00b7 ':'')+(net.on?(net.rm?'\u2665 ':'')+'ROOM '+net.code:D.label.toUpperCase());
+  document.documentElement.style.setProperty('--lg',themeOf(league).glow)}
+function drawCmp(L){
+  const m=botMul(L),R=Math.min(48,15*Math.sqrt(m)*1.25),me=(SKINS[settings.skin]||SKINS[0]).main,big=themeOf(L).glow;
+  const head=(x,r,c)=>`<circle cx="${x}" cy="${104-r}" r="${r}" fill="${c}"/><circle cx="${x-r*.32}" cy="${104-r*1.2}" r="${r*.28}" fill="#fff"/><circle cx="${x+r*.32}" cy="${104-r*1.2}" r="${r*.28}" fill="#fff"/><circle cx="${x-r*.28}" cy="${104-r*1.2}" r="${r*.14}" fill="#1b1b1b"/><circle cx="${x+r*.36}" cy="${104-r*1.2}" r="${r*.14}" fill="#1b1b1b"/>`;
+  $('#pCmp').innerHTML=head(62,15,me)+head(156,R,big)+`<g font-family="Fredoka,system-ui,sans-serif" font-size="13" font-weight="600" fill="#fff" text-anchor="middle"><text x="62" y="120">You</text><text x="156" y="120">Snakes here</text></g>`;
+}
+function startPortal(L,by){
+  if(portal||!player||!player.alive)return;
+  portal={t:0,L,swapped:false};
+  skAct.ghost=Math.max(skAct.ghost||0,3.4);skillFlags(player);
+  const th=themeOf(L),el=$('#portal');el.style.setProperty('--pg',th.glow);el.style.setProperty('--pb',th.bg);
+  $('#pLeague').textContent='LEAGUE '+(L+1);$('#pName').textContent=leagueName(L);drawCmp(L);
+  $('#pInfo').textContent=(by?by+' brought you here \u2665\n':'')+'Snakes here are up to '+botMul(L)+'\u00d7 bigger\n1 free revive in this league';
+  el.className='';el.hidden=false;$('#hud').classList.add('portaling');SFX.portal();
+}
+function portalTick(dt){
+  if(!portal)return;const p=portal;p.t+=dt;
+  if(!p.swapped&&p.t>=.6){p.swapped=true;const P=player&&player.alive?player:null,onScreen=P?P.r*cam.z:0;
+    if(P){const m0=startMass(p.L);bank+=P.mass-m0;P.mass=m0}
+    enterLeague(p.L);
+    if(P){P.r=radiusOf(P.mass);P.layout();cam.x=P.hx;cam.y=P.hy;cam.z=clamp(onScreen/P.r,cam.z,cam.z*5);revealT=3.2;hudShown=hudTarget=Math.floor(score())}
+    $('#portal').classList.add('in');toast('Welcome to the '+leagueName(p.L)+'!')}
+  if(p.t>=3.6)cancelPortal()
+}
+function cancelPortal(){portal=null;$('#portal').hidden=true;$('#portal').className='';$('#hud').classList.remove('portaling')}
+/* Back in a room after a crash: you restart in the first league, or in Romantic
+   mode beside your partner in whatever league they are in. */
+function roomRespawn(){
+  const pi=net.rm?net.pInfo:null,L=pi&&pi.al?pi.lg:0;
+  if(L!==league){enterLeague(L);player=null;net.spawnIn=.4;['#over','#pause'].forEach(i=>show(i,false));state='play';hudTarget=hudShown=0;$('#score').textContent='0'}
+  else spawnPlayer();
 }
 
 /* Heart trap: in a romantic room, a bot that crashes into one of the couple while
@@ -539,7 +656,7 @@ function kill(A,B,heart){
   if(bonus)trapReward(bonus,A.hx,A.hy);
   if(B)B.kills++;
   if(A===followBot)followBot=null;
-  if(A.isP){A.mass_final=A.mass;state='dying';revivePack=skRevive?{mass:A.mass,inv:{...skInv},kills,tAlive}:null;skInv={};skAct={};skRevive=false;skillFlags(A);skKey='~';skillUI();deathT=0;deathBy=B?B.name:'';net.myKb=B&&B.isFriend?B.peer:'';lastRank=rankOf(A);boostHeld=false;$('#boost').classList.remove('on');SFX.die()}
+  if(A.isP){A.mass_final=A.mass;state='dying';if(portal)cancelPortal();revivePack=skRevive||leagueFree?{mass:A.mass,inv:{...skInv},kills,tAlive,free:leagueFree,had:skRevive}:null;skInv={};skAct={};skRevive=false;skillFlags(A);skKey='~';skillUI();deathT=0;deathBy=B?B.name:'';net.myKb=B&&B.isFriend?B.peer:'';lastRank=rankOf(A);boostHeld=false;$('#boost').classList.remove('on');SFX.die()}
   else{if(!A.remote){respawnQ.push(rnd(1.5,4));if(net.on&&net.host)net.dead.push([A.id,B?(B.isP?net.me:(B.isFriend?B.peer:'')):'',time,bonus])}
     if(B&&B.isP){if(bonus)kills++;else gotKill(A.name,A.mass)}}
 }
@@ -588,9 +705,10 @@ function shieldSave(p,B){
    other skills and 3 seconds of Ghost (beside your partner in Romantic rooms). */
 function reviveTick(dt){reviveT-=dt;const b=$('#oRevive');
   if(reviveT<=0){revivePack=null;b.hidden=true;return}
-  const txt='Revive'+(PC?' (R)':'')+' \u00b7 '+Math.ceil(reviveT)+'s';if(b.textContent!==txt)b.textContent=txt}
-function doRevive(){if(state!=='over'||!revivePack)return;const pk=revivePack;revivePack=null;$('#oRevive').hidden=true;spawnPlayer(pk);
-  skFx.push({x:player.hx,y:player.hy,t:0,c:SKILLS.revive.col,s:player.r*1.5});burst(player.hx,player.hy,26);SFX.revive();toast('Revived with your full length!')}
+  const txt=(revivePack.free?'Free revive':'Revive')+(PC?' (R)':'')+' \u00b7 '+Math.ceil(reviveT)+'s';if(b.textContent!==txt)b.textContent=txt}
+function doRevive(){if(state!=='over'||!revivePack)return;const pk=revivePack;revivePack=null;$('#oRevive').hidden=true;spawnPlayer(pk);if(pk.free){leagueFree=false;skRevive=!!pk.had;skKey='~';skillUI()}
+  skFx.push({x:player.hx,y:player.hy,t:0,c:SKILLS.revive.col,s:player.r*1.5});burst(player.hx,player.hy,26);SFX.revive();
+  toast(pk.free?(pk.had?'Free revive used. You still have your Revive skill':'Free revive used. The next crash sends you back to the start'):'Revived with your full length!')}
 function skillUI(){
   let key='';if(state==='play'){for(const k of SK_KEYS)if(skInv[k]>0)key+=k+skInv[k];if(skRevive)key+='R'}
   if(key!==skKey){skKey=key;let h='';
@@ -753,6 +871,9 @@ function update(dt){
   let j=0;for(const f of foods){if(f.dead){if(f.nat)natCount--;continue}if(!f.nat){f.life-=dt;if(f.life<=0)continue}foods[j++]=f}foods.length=j;
   for(let k=0;natCount<FOOD_TARGET&&k<40;k++)addNatural();
 
+  if(player&&player.alive&&state==='play'&&!portal){const sc=score(),nx=(league+1)*LEAGUE_STEP;
+    if(sc>=nx)startPortal(league+1);else if(sc>=nx-1000&&nearHint!==league){nearHint=league;toast('Almost there: '+leagueName(league+1)+' at '+nx.toLocaleString())}}
+  portalTick(dt);if(revealT>0)revealT-=dt;
   snakes=snakes.filter(s=>s.alive);
   if(!net.on||net.host)for(let i=respawnQ.length-1;i>=0;i--){respawnQ[i]-=dt;if(respawnQ[i]<=0){respawnQ.splice(i,1);spawnBot(false).layout()}}
 
@@ -790,18 +911,18 @@ function render(dt){
   const tgt=player&&player.alive?player:(state==='menu'?(followBot&&followBot.alive?followBot:(followBot=snakes.slice().sort((a,b)=>Math.abs(a.mass-180)-Math.abs(b.mass-180))[0])):null);
   const base=clamp(Math.sqrt(W*H)/560,.85,1.45);
   if(tgt){const k=1-Math.exp(-dt*(state==='menu'?3:12));cam.x+=(tgt.hx-cam.x)*k;cam.y+=(tgt.hy-cam.y)*k;
-    const tz=base*clamp(Math.pow(10.5/tgt.r,.55),.5,1.1)*(state==='menu'?.85:1);cam.z+=(tz-cam.z)*(1-Math.exp(-dt*2))}
+    const tz=base*clamp(Math.pow(10.5/tgt.r,.55),.5,1.1)*(state==='menu'?.85:1);cam.z+=(tz-cam.z)*(1-Math.exp(-dt*(revealT>0?.75:2)))}
   const z=cam.z,vx0=cam.x-W/2/z,vy0=cam.y-H/2/z,vx1=cam.x+W/2/z,vy1=cam.y+H/2/z;
   ctx.setTransform(DPR*z,0,0,DPR*z,DPR*(W/2-cam.x*z),DPR*(H/2-cam.y*z));
-  for(let x=Math.floor(vx0/TILE_W)*TILE_W;x<vx1;x+=TILE_W)for(let y=Math.floor(vy0/TILE_W)*TILE_W;y<vy1;y+=TILE_W)ctx.drawImage(net.rm?loveTile:tile,x,y,TILE_W+.6,TILE_W+.6);
+  for(let x=Math.floor(vx0/TILE_W)*TILE_W;x<vx1;x+=TILE_W)for(let y=Math.floor(vy0/TILE_W)*TILE_W;y<vy1;y+=TILE_W)ctx.drawImage(net.rm&&!league?loveTile:leagueTile(league),x,y,TILE_W+.6,TILE_W+.6);
   if(net.rm&&net.mg){const mc=monoCanvas(net.mg),G=820,w=440,h=w*mc.height/mc.width;ctx.globalAlpha=.14;
     for(let gy=Math.floor((vy0-h)/G);gy<=Math.ceil((vy1+h)/G);gy++)for(let gx=Math.floor((vx0-w)/G)-1;gx<=Math.ceil((vx1+w)/G);gx++){
       const cx=gx*G+((gy&1)?G/2:0),cy=gy*G;if(cx<vx0-w||cx>vx1+w||cy<vy0-h||cy>vy1+h||cx*cx+cy*cy>(WORLD_R+200)**2)continue;
       ctx.save();ctx.translate(cx,cy);ctx.rotate((gx+gy)&1?-.16:.12);ctx.drawImage(mc,-w/2,-h/2,w,h);ctx.restore()}
     ctx.globalAlpha=1}
   if(Math.hypot(cam.x,cam.y)+Math.hypot(W,H)/z>WORLD_R){
-    ctx.beginPath();ctx.rect(vx0-20,vy0-20,vx1-vx0+40,vy1-vy0+40);ctx.arc(0,0,WORLD_R,0,TAU,true);ctx.fillStyle='rgba(110,16,40,.45)';ctx.fill();
-    ctx.beginPath();ctx.arc(0,0,WORLD_R,0,TAU);ctx.lineWidth=12;ctx.strokeStyle='rgba(255,70,110,.75)';ctx.stroke();
+    ctx.beginPath();ctx.rect(vx0-20,vy0-20,vx1-vx0+40,vy1-vy0+40);ctx.arc(0,0,WORLD_R,0,TAU,true);const wc=themeOf(league).wall;ctx.fillStyle=rgba(shade(wc,-.57),.45);ctx.fill();
+    ctx.beginPath();ctx.arc(0,0,WORLD_R,0,TAU);ctx.lineWidth=12;ctx.strokeStyle=rgba(wc,.75);ctx.stroke();
   }
   for(let pass=0;pass<2;pass++){
     if(pass)ctx.globalCompositeOperation='lighter';
@@ -941,6 +1062,7 @@ const SFX={
   use(k){if(!sfxOn())return;const t=AU.ctx.currentTime;noise(t,.35,.16,'bandpass',k==='ghost'?700:1500,AU.fx);const o=osc(t,k==='ghost'?220:330,.4,'triangle',.12,AU.fxe);o.frequency.exponentialRampToValueAtTime(k==='ghost'?660:1320,t+.3)},
   revive(got){if(!sfxOn())return;const t=AU.ctx.currentTime,seq=got?[72,79,84,88]:[60,67,72,76,79,84,91];seq.forEach((m,i)=>{osc(t+i*.08,mtof(m),.6,'sine',.11,AU.fxe,0,.004);osc(t+i*.08,mtof(m+7),.4,'triangle',.035,AU.fxe,0,.004)})},
   shield(){if(!sfxOn())return;const t=AU.ctx.currentTime;noise(t,.3,.22,'highpass',2500,AU.fx);[88,84,91].forEach((m,i)=>osc(t+i*.06,mtof(m),.35,'triangle',.09,AU.fxe))},
+  portal(){if(!sfxOn())return;const t=AU.ctx.currentTime;noise(t,.9,.16,'bandpass',900,AU.fx);[55,62,67,74,79,86].forEach((m,i)=>osc(t+.1+i*.09,mtof(m),.5,'triangle',.1,AU.fx))},
   kiss(){if(!sfxOn())return;const t=AU.ctx.currentTime;[[84,0],[88,.09],[91,.18],[96,.27]].forEach(([m,d])=>osc(t+d,mtof(m),.35,'sine',.12,AU.fx))},
   note(){if(!sfxOn())return;const t=AU.ctx.currentTime;osc(t,mtof(81),.5,'sine',.12,AU.fx);osc(t+.12,mtof(88),.6,'sine',.1,AU.fx)},
   boost(on){if(!AU.ctx||on===AU.boostOn)return;AU.boostOn=on;if(on){AU.twI=0;AU.twT=0}}
@@ -1055,16 +1177,16 @@ async function mpGo(raw,create){
   mpBusy=false;
   if(!t){mpMsg('Could not reach the game relays. Check your internet connection and try again. On work or school Wi-Fi, try mobile data.');return}
   Object.assign(net,{on:true,t,code,nick,host:false,he:0,joinT:Date.now(),lastHostSeen:0,dead:[],nextBotId:1,lastHostSt:null,online:1,spawnIn:2,me:null,rm:false});
-  net.reps.clear();net.known.clear();net.lnSeen.clear();net.claimed.clear();net.claims=[];net.bkDone.clear();net.off.clear();love.confettiDone=false;love.ln=null;love.parts=[];net.mg='';love.best=store.get('coupleBest',0)|0;love.saved=love.best;love.recAtStart=love.best;love.celebrated=false;love.sum=0;love.traps=0;love.rings=[];
+  net.reps.clear();net.known.clear();net.lnSeen.clear();net.lgSeen.clear();net.pInfo=null;league=0;bank=0;cancelPortal();net.claimed.clear();net.claims=[];net.bkDone.clear();net.off.clear();love.confettiDone=false;love.ln=null;love.parts=[];net.mg='';love.best=store.get('coupleBest',0)|0;love.saved=love.best;love.recAtStart=love.best;love.celebrated=false;love.sum=0;love.traps=0;love.rings=[];
   try{history.replaceState(null,'','#room-'+code.toLowerCase())}catch(e){}
   newWorld(dKey,false);player=null;cam.x=0;cam.y=0;
   ['#home','#diff','#over','#pause','#mp'].forEach(i=>show(i,false));show('#hud',true);
-  $('#lvl').textContent='ROOM '+code;hudTarget=hudShown=0;$('#score').textContent='0';$('#roomChip').hidden=false;$('#roomChip').textContent='Joining…';
+  lvlText();hudTarget=hudShown=0;$('#score').textContent='0';$('#roomChip').hidden=false;$('#roomChip').textContent='Joining…';
   state='play';AU.mode='game';toast('Joined room '+code+'. Tap the purple badge to invite.');
   if(create&&settings.roomType==='love'){settings.mono=cleanMono($('#mpMono').value)||'CB';store.set('mono',settings.mono);net.mg=settings.mono;applyMode(true)}
 }
 function applyMode(on){
-  net.rm=on;document.body.classList.toggle('love',on);$('#loveBtn').hidden=!on;$('#notes').hidden=true;$('#lvl').textContent=(on?'\u2665 ':'')+'ROOM '+net.code;
+  net.rm=on;document.body.classList.toggle('love',on);$('#loveBtn').hidden=!on;$('#notes').hidden=true;lvlText();
   if(state!=='menu')AU.mode=on?'love':'game';
   if(on)toast('Romantic mode \u2665 you can\u2019t crash into each other');
 }
@@ -1082,9 +1204,9 @@ function loveTick(dt){
     if(best&&bd<(player.r+best.r)*1.2&&time-love.kissT>15){love.kissT=time;player.mass+=15;burst((player.hx+best.hx)/2,(player.hy+best.hy)/2,22);SFX.kiss();toast('Kiss! +15 for you both')}
   }
   if(love.bondShown!==love.bond){love.bondShown=love.bond;$('#bond').hidden=!love.bond}
-  if(net.on&&net.rm){let fr=null;for(const s of snakes)if(s.isFriend&&s.alive){fr=s;break}
-    const me=player&&player.alive?player.mass:0;love.sum=Math.floor(me+(fr?fr.mass:0));
-    if(fr&&me&&love.sum>love.best){love.best=love.sum;
+  if(net.on&&net.rm){const pi=net.pInfo;
+    const me=player&&player.alive?score():0;love.sum=Math.floor(me+(pi?pi.sc:0));
+    if(pi&&me&&love.sum>love.best){love.best=love.sum;
       if(!love.celebrated&&love.recAtStart>0&&love.sum>love.recAtStart){love.celebrated=true;toast('New couple record! \u2665 '+love.sum);SFX.kiss();burst(player.hx,player.hy,24)}}
     if(love.best>love.saved&&time-love.saveT>3){love.saveT=time;love.saved=love.best;store.set('coupleBest',love.best)}}
 }
@@ -1119,15 +1241,19 @@ function netTick(){
   let host=null,maxHe=net.he;const freshIds=[me];
   for(const p of list){const st=p.st;if(!st||typeof st!=='object'||p.me||p.id===me)continue;
     if(isNum(st.he)&&st.he>maxHe)maxHe=st.he;
-    if(!st.on||p.age>3500)continue;freshIds.push(p.id);
+    if(!st.on||p.age>3500||(st.lg|0)!==league)continue;freshIds.push(p.id);
     if(st.h&&isNum(st.he)&&(!host||st.he>host.st.he||(st.he===host.st.he&&p.id<host.id)))host=p}
   if(net.host){if(host&&(host.st.he>net.he||(host.st.he===net.he&&host.id<me))){demote()}else host=null}
   else if(host)net.lastHostSeen=now;
   else if(now-net.joinT>1800&&now-net.lastHostSeen>2500&&freshIds.sort()[0]===me)promote(maxHe+1);
   // --- other players
-  const seen=new Set();let online=1;
+  const seen=new Set();let online=1,pi=null;
   for(const p of list){
     const st=p.st;if(!st||typeof st!=='object'||!st.on||p.me||p.id===me||p.age>8000)continue;if(p.age<5000)online++;if(st.rm===1&&!net.rm)applyMode(true);if(typeof st.mg==='string'&&!net.mg)net.mg=cleanMono(st.mg);if(isNum(st.cb0)&&st.cb0<1e7&&st.cb0>love.recAtStart)love.recAtStart=Math.floor(st.cb0);if(isNum(st.cb)&&st.cb<1e7&&st.cb>love.best)love.best=Math.floor(st.cb);
+    const plg=st.lg|0,prevLg=net.lgSeen.get(p.id);net.lgSeen.set(p.id,plg);
+    if(net.rm&&st.al&&!pi&&p.age<5000)pi={lg:plg,sc:isNum(st.sc)?st.sc:(isNum(st.m)?st.m:0),al:1,nm:cleanNick(st.nm)||'Your love'};
+    if(!net.rm&&st.al&&prevLg!==undefined&&plg>prevLg)toast((cleanNick(st.nm)||'A friend')+' broke through to the '+leagueName(plg)+'!');
+    if(plg!==league)continue;
     const key='p:'+p.id;seen.add(key);let r=net.reps.get(key);
     if(!net.known.has(p.id)){net.known.add(p.id);net.lnSeen.set(p.id,Array.isArray(st.ln)&&isNum(st.ln[0])?st.ln[0]:0);toast((cleanNick(st.nm)||'A friend')+' is in the room')}
     if(r&&r.sp!==st.sp){r.alive=false;net.reps.delete(key);r=null}
@@ -1140,7 +1266,8 @@ function netTick(){
       else if(prev!==st.ln[0]){net.lnSeen.set(p.id,st.ln[0]);const txt=(st.ln[1]|0)>=0?NOTES[st.ln[1]|0]:cleanNote(st.ln[2]);if(txt){const who=r&&r.alive?r:null;if(who){who.note={text:txt,t:time};burst(who.hx,who.hy,10)}toast((cleanNick(st.nm)||'Your love')+': '+txt);SFX.note()}}}
   }
   for(const[k,r]of net.reps)if(k[0]==='p'&&!seen.has(k)){r.alive=false;net.reps.delete(k)}
-  net.online=online;
+  net.online=online;net.pInfo=pi;
+  if(pi&&pi.lg>league&&player&&player.alive&&state==='play'&&!portal)startPortal(pi.lg,pi.nm);
   // --- bots, as the host sees them
   if(!net.host&&host&&Array.isArray(host.st.bt)&&host.st!==net.lastHostSt){
     net.lastHostSt=host.st;const bseen=new Set(),hAge=sampleAge(host);for(const[k,t]of net.claimed)if(time-t>6)net.claimed.delete(k);
@@ -1158,8 +1285,8 @@ function netTick(){
     }
   }
   // --- my own state
-  const st={v:1,ts:Date.now(),on:1,nm:net.nick,sk:settings.skin|0,sp:net.sp,hb:Math.floor(time),al:player&&player.alive?1:0};if(net.rm){st.rm=1;if(net.mg)st.mg=net.mg;st.cb=love.best;st.cb0=love.recAtStart}if(love.ln)st.ln=love.ln;
-  if(player){st.x=Math.round(player.hx);st.y=Math.round(player.hy);st.a=Math.round(player.a*100);st.m=Math.round(player.mass);st.b=player.boost?1:0;if(!player.alive)st.kb=net.myKb||'';else{const fx=(player.ghost?1:0)|(player.turbo?2:0)|(player.shield?4:0)|(player.magnet?8:0);if(fx)st.fx=fx}}
+  const st={v:1,ts:Date.now(),on:1,nm:net.nick,sk:settings.skin|0,sp:net.sp,hb:Math.floor(time),al:player&&player.alive?1:0,lg:league};if(net.rm){st.rm=1;if(net.mg)st.mg=net.mg;st.cb=love.best;st.cb0=love.recAtStart}if(love.ln)st.ln=love.ln;
+  if(player){st.x=Math.round(player.hx);st.y=Math.round(player.hy);st.a=Math.round(player.a*100);st.m=Math.round(player.mass);st.sc=Math.floor(score());st.b=player.boost?1:0;if(!player.alive)st.kb=net.myKb||'';else{const fx=(player.ghost?1:0)|(player.turbo?2:0)|(player.shield?4:0)|(player.magnet?8:0);if(fx)st.fx=fx}}
   if(!net.host){net.claims=net.claims.filter(c=>time-c[1]<3);if(net.claims.length)st.bk=net.claims.map(c=>c[0])}
   if(net.host){
     net.dead=net.dead.filter(e=>time-e[2]<3);for(const[k,t]of net.bkDone)if(time-t>15)net.bkDone.delete(k);
@@ -1177,7 +1304,7 @@ function refreshBoard(){
   if(state!=='play'&&state!=='dying')return;
   if(net.on){const rc=$('#roomChip');rc.classList.toggle('off',!!(net.t&&net.t.relays&&net.t.relays()===0))}
   if(net.on)$('#roomChip').textContent=net.rm?'\u2665 Us '+love.sum+' \u00b7 Best '+love.best:net.online+' online \u00b7 Invite';
-  hudTarget=player?Math.floor(player.mass):0;
+  hudTarget=player?Math.floor(score()):0;{const f=clamp((score()-league*LEAGUE_STEP)/LEAGUE_STEP,0,1),bi=$('#lgBar i');if(bi)bi.style.width=(f*100).toFixed(1)+'%'}
   const rows=alive.slice(0,8);lbEl.textContent='';
   const add=(rank,s)=>{const li=document.createElement('li'),b=document.createElement('b'),sp=document.createElement('span');
     b.textContent=rank+' '+(s.isP?'YOU':(s.isFriend?'\u2605 ':'')+s.name);sp.textContent=Math.floor(s.mass);if(s.isP)li.className='me';else if(s.isFriend)li.className='fr';else li.style.color=s.skin.main;li.append(b,sp);lbEl.append(li)};
@@ -1200,21 +1327,22 @@ function confetti(n){const host=$('#over'),cols=document.body.classList.contains
 let toastT=0;function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),1800)}
 const show=(id,on)=>{$(id).hidden=!on};
 function bestLine(){const b=DKEYS.map(k=>DIFF[k].label+' '+store.get('best_'+k,0)).join('  ·  ');{const cb=store.get('coupleBest',0)|0;$('#bestLine').textContent='Best: '+b+(cb?'  \u00b7  Couple \u2665 '+cb:'')}}
-function goMenu(){document.body.classList.remove('love');if(net.on){netLeave();newWorld(dKey)}state='menu';player=null;AU.mode='menu';['#hud','#diff','#pause','#over','#mp'].forEach(i=>show(i,false));show('#home',true);bestLine()}
-function startGame(){document.body.classList.remove('love');revivePack=null;if(net.on)netLeave();newWorld(dKey);spawnPlayer()}
+function goMenu(){document.body.classList.remove('love');cancelPortal();if(net.on){netLeave();league=0;bank=0;newWorld(dKey)}state='menu';player=null;AU.mode='menu';['#hud','#diff','#pause','#over','#mp'].forEach(i=>show(i,false));show('#home',true);bestLine()}
+function startGame(){document.body.classList.remove('love');revivePack=null;cancelPortal();if(net.on)netLeave();league=0;bank=0;newWorld(dKey);spawnPlayer()}
 function spawnPlayer(pk){
+  if(!pk){bank=0;leagueFree=league>0;nearHint=-1}
   let px=0,py=0,bestD=-1,near=null;
   if(net.on&&net.rm)near=snakes.find(s=>s.isFriend&&s.alive)||null;
   if(near){const sd=Math.random()<.5?-1:1;px=clamp(near.hx+Math.cos(near.a+sd*Math.PI/2)*170-Math.cos(near.a)*60,-WORLD_R*.85,WORLD_R*.85);py=clamp(near.hy+Math.sin(near.a+sd*Math.PI/2)*170-Math.sin(near.a)*60,-WORLD_R*.85,WORLD_R*.85)}
   else for(let t=0;t<40;t++){const[x,y]=inCircle(WORLD_R*.6);let md=1e9;for(const s of snakes)for(let i=0;i<s.xs.length;i+=3)md=Math.min(md,Math.hypot(s.xs[i]-x,s.ys[i]-y));if(md>bestD){bestD=md;px=x;py=y}if(md>500)break}
-  player=new Snake(px,py,near?near.a:Math.random()*TAU,pk?pk.mass:10,SKINS[settings.skin]||SKINS[0],'You',true);snakes.push(player);
-  cam.x=player.hx;cam.y=player.hy;hudShown=hudTarget=Math.floor(player.mass);skInv=pk?{...pk.inv}:{};skAct=pk?{ghost:3}:{};skRevive=false;revivePack=null;$('#oRevive').hidden=true;skGrace=0;skillFlags(player);skKey='~';skillUI();kills=pk?pk.kills:0;tAlive=pk?pk.tAlive:0;steerFade=0;stick.id=null;boostHeld=false;mouseDown=false;net.sp++;net.myKb='';deathBy='';
-  $('#lvl').textContent=net.on?(net.rm?'\u2665 ':'')+'ROOM '+net.code:D.label.toUpperCase();$('#loveBtn').hidden=!(net.on&&net.rm);love.kissT=time-10;bb.className=settings.side;$('#skills').className=settings.side;$('#skAct').className=settings.side==='left'?'right':'left';$('#roomChip').hidden=!net.on;
+  player=new Snake(px,py,near?near.a:Math.random()*TAU,pk?pk.mass:startMass(league),SKINS[settings.skin]||SKINS[0],'You',true);snakes.push(player);
+  cam.x=player.hx;cam.y=player.hy;hudShown=hudTarget=Math.floor(score());skInv=pk?{...pk.inv}:{};skAct=pk?{ghost:3}:{};skRevive=false;revivePack=null;$('#oRevive').hidden=true;skGrace=0;skillFlags(player);skKey='~';skillUI();kills=pk?pk.kills:0;tAlive=pk?pk.tAlive:0;steerFade=0;stick.id=null;boostHeld=false;mouseDown=false;net.sp++;net.myKb='';deathBy='';
+  lvlText();$('#loveBtn').hidden=!(net.on&&net.rm);love.kissT=time-10;bb.className=settings.side;$('#skills').className=settings.side;$('#skAct').className=settings.side==='left'?'right':'left';$('#roomChip').hidden=!net.on;
   ['#home','#diff','#over','#pause','#mp'].forEach(i=>show(i,false));show('#hud',true);state='play';lbT=0;AU.mode=net.on&&net.rm?'love':'game';SFX.start();if(near)toast('Back beside '+near.name+' \u2665');
 }
 function openPause(){$('#pTitle').textContent=net.on?'Menu':'Paused';$('#pQuit').textContent=net.on?'Leave room':'Quit to menu';$('#pResume').textContent=net.on?'Back to game':'Resume';if(!net.on)state='paused';show('#pause',true)}
 function showOver(){
-  state='over';const sc=Math.floor(player.mass_final||0);const key='best_'+dKey,best=net.on?store.get(key,0):Math.max(store.get(key,0),sc);if(!net.on)store.set(key,best);$('#oMenu').textContent=net.on?'Leave room':'Menu';
+  state='over';const sc=Math.floor(bank+(player.mass_final||0));const key='best_'+dKey,best=net.on?store.get(key,0):Math.max(store.get(key,0),sc);if(!net.on)store.set(key,best);$('#oMenu').textContent=net.on?'Leave room':'Menu';
   $('#oCause').textContent=deathBy?'You crashed into '+deathBy:'You hit the arena wall';
   {const pt=net.on&&net.rm?snakes.find(s=>s.isFriend&&s.alive):null;$('#oAgain').textContent=pt?'Respawn beside '+pt.name:'Play again'}
   countUp($('#oScore'),sc,900);$('#oRank').textContent='#'+lastRank;$('#oKills').textContent=kills;
@@ -1244,7 +1372,8 @@ const HOW=[
   ['Drag your thumb anywhere to steer. Your snake turns smoothly toward the way you drag.',`<rect width="320" height="220" fill="#181a22"/><path d="M220 120 C190 120 180 80 150 80" fill="none" stroke="#7b6cff" stroke-width="24" stroke-linecap="round"/><circle cx="144" cy="80" r="14" fill="#2ee6a6"/><circle cx="140" cy="74" r="5" fill="#fff"/><circle cx="140" cy="86" r="5" fill="#fff"/><circle cx="138" cy="74" r="2.6" fill="#111"/><circle cx="138" cy="86" r="2.6" fill="#111"/><path d="M118 74l-8 6 8 6" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="90" cy="165" r="38" fill="none" stroke="rgba(255,255,255,.3)" stroke-width="3"/><circle cx="62" cy="165" r="14" fill="rgba(255,255,255,.45)"/><path d="M86 165h-18" stroke="#fff" stroke-width="4" stroke-linecap="round"/>`],
   ['Hold the boost button to speed up. Boosting burns a little of your length.',`<rect width="320" height="220" fill="#181a22"/><path d="M70 160 C120 160 150 90 230 70" fill="none" stroke="#ff3d6e" stroke-width="22" stroke-linecap="round" opacity=".9"/><circle cx="236" cy="68" r="13" fill="#ff3d6e"/><circle cx="240" cy="62" r="4.5" fill="#fff"/><circle cx="240" cy="74" r="4.5" fill="#fff"/><circle cx="242" cy="62" r="2.4" fill="#111"/><circle cx="242" cy="74" r="2.4" fill="#111"/>${[[60,170],[48,176],[36,172]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="5" fill="#ff9fb4"/>`).join('')}<rect x="226" y="128" width="70" height="70" rx="20" fill="rgba(255,255,255,.22)"/><path d="M246 166l15-13 15 13M246 182l15-13 15 13" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`],
   ['If your head touches another snake, you’re out and your body bursts into dots. Make others crash into you, then feast!',`<rect width="320" height="220" fill="#181a22"/><path d="M30 110 C90 60 150 160 290 110" fill="none" stroke="#22d3ff" stroke-width="26" stroke-linecap="round"/>${Array.from({length:14},(_,i)=>{const x=60+i*12,y=170-Math.sin(i/2)*14;return`<circle cx="${x}" cy="${y}" r="7" fill="${['#ff5f6d','#ffc371','#4be3c1'][i%3]}" opacity=".95"/><circle cx="${x}" cy="${y}" r="12" fill="${['#ff5f6d','#ffc371','#4be3c1'][i%3]}" opacity=".25"/>`}).join('')}<circle cx="236" cy="170" r="12" fill="#ff3d6e"/><circle cx="231" cy="165" r="4" fill="#fff"/><circle cx="231" cy="175" r="4" fill="#fff"/><circle cx="229" cy="165" r="2.2" fill="#111"/><circle cx="229" cy="175" r="2.2" fill="#111"/><path d="M248 170h22" stroke="#ff3d6e" stroke-width="20" stroke-linecap="round"/>`]
-  ['Take down big snakes or grab the glowing stars to earn skills, then tap one to use it: Turbo, Ghost, Magnet, Shield or Double. On a computer press T, G, M, S or X (or 1 to 5). With a rare Revive, after a crash tap Revive (or press R) to come back.',`<rect width="320" height="220" fill="#181a22"/>${[...SK_KEYS,'revive'].map((k,i)=>`<g transform="translate(${32+i*51} 84)"><circle cx="0" cy="0" r="22" fill="#1b1d2a" stroke="${SKILLS[k].col}" stroke-width="4"/><g transform="translate(-12 -12)">${k==='double'?`<text x="12" y="17" text-anchor="middle" font-family="Fredoka,system-ui,sans-serif" font-weight="700" font-size="14" fill="${SKILLS[k].col}">x2</text>`:`<path d="${SK_PATH[k]}" fill="${SKILLS[k].col}" fill-rule="evenodd"/>`}</g><text y="46" text-anchor="middle" font-family="Fredoka,system-ui,sans-serif" font-weight="600" font-size="12" fill="#fff">${SKILLS[k].name}</text></g>`).join('')}`]
+  ['Take down big snakes or grab the glowing stars to earn skills, then tap one to use it: Turbo, Ghost, Magnet, Shield or Double. On a computer press T, G, M, S or X (or 1 to 5). With a rare Revive, after a crash tap Revive (or press R) to come back.',`<rect width="320" height="220" fill="#181a22"/>${[...SK_KEYS,'revive'].map((k,i)=>`<g transform="translate(${32+i*51} 84)"><circle cx="0" cy="0" r="22" fill="#1b1d2a" stroke="${SKILLS[k].col}" stroke-width="4"/><g transform="translate(-12 -12)">${k==='double'?`<text x="12" y="17" text-anchor="middle" font-family="Fredoka,system-ui,sans-serif" font-weight="700" font-size="14" fill="${SKILLS[k].col}">x2</text>`:`<path d="${SK_PATH[k]}" fill="${SKILLS[k].col}" fill-rule="evenodd"/>`}</g><text y="46" text-anchor="middle" font-family="Fredoka,system-ui,sans-serif" font-weight="600" font-size="12" fill="#fff">${SKILLS[k].name}</text></g>`).join('')}`],
+  ['Every 10,000 points you break through to a new league: Jungle, Ocean, Volcano, Glacier, Cosmos. The snakes there are bigger. A crash sends you back to the start, but each new league gives you one free revive.',`<rect width="320" height="220" fill="#181a22"/>${[['#ff4d8d',46,8,'Arena'],['#5ee36a',118,11,'Jungle'],['#2ec5ff',196,15,'Ocean'],['#ff6a1a',272,20,'Volcano']].map(([c,x,r,n])=>`<circle cx="${x}" cy="${120-r}" r="${r*1.6}" fill="${c}"/><circle cx="${x-r*.5}" cy="${117-r*1.4}" r="${r*.45}" fill="#fff"/><circle cx="${x+r*.5}" cy="${117-r*1.4}" r="${r*.45}" fill="#fff"/><text x="${x}" y="178" fill="#fff" font-size="15" font-family="Fredoka,sans-serif" text-anchor="middle">${n}</text>`).join('')}<path d="M70 196h40M148 196h40M226 196h40" stroke="#ffffff66" stroke-width="3" stroke-linecap="round"/>`]
 ];
 let howI=0;
 function howPage(i){howI=clamp(i,0,HOW.length-1);$('#howText').textContent=HOW[howI][0];$('#howPic').innerHTML=HOW[howI][1];
@@ -1270,7 +1399,7 @@ $('#bPause').onclick=()=>{if(state==='play')openPause()};
 $('#bBack').onclick=()=>{if(state==='play')openPause()};
 $('#pResume').onclick=()=>{show('#pause',false);if(state==='paused'){state='play';last=performance.now()}};
 $('#pQuit').onclick=()=>{if(!net.on)newWorld(dKey);goMenu()};
-$('#oAgain').onclick=()=>{if(net.on)spawnPlayer();else startGame()};
+$('#oAgain').onclick=()=>{if(net.on)roomRespawn();else startGame()};
 const CODE_CH='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const mpMsg=m=>{$('#mpStatus').textContent=m};
 const MP_HINT='Create a room, then send your friends the 4-letter code. They open this same game and tap Join. Bots use the room creator\u2019s difficulty.';
@@ -1307,7 +1436,7 @@ $('#oMenu').onclick=goMenu;$('#oRevive').onclick=doRevive;
 
 /* ---------- boot ---------- */
 newWorld(dKey);goMenu();
-if(/[?&](bc\b|mq=)/.test(location.search))window.__dbg={net,get player(){return player},get snakes(){return snakes},get kills(){return kills},get foods(){return foods.length},kill,trapCheck,get love(){return love},giveSkill,useSkill,spawnBot,get skAct(){return skAct},get skInv(){return skInv},get skRevive(){return skRevive},doRevive,get orbs(){return orbs}};
+if(/[?&](bc\b|mq=)/.test(location.search))window.__dbg={net,get player(){return player},get snakes(){return snakes},get kills(){return kills},get foods(){return foods.length},kill,trapCheck,get love(){return love},giveSkill,useSkill,spawnBot,get skAct(){return skAct},get skInv(){return skInv},get skRevive(){return skRevive},doRevive,get orbs(){return orbs},get league(){return league},get bank(){return bank},get leagueFree(){return leagueFree},get portal(){return portal},score,startPortal,enterLeague,get state(){return state},get cam(){return cam}};
 {const hm=location.hash.match(/^#room-([a-z0-9]{4})$/i);if(hm)openMP(hm[1].toUpperCase())}
 let last=performance.now();
 function frame(now){
