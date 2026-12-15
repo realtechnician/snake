@@ -479,17 +479,27 @@ class Snake{
 const LOVE_NAMES=['Cupid','Valentine','Rosie','Sweetpea','Honey','Cuddles','Amour','Darling','Snuggles','Lovebug','Cherry','Bonbon','Truffle','Petal','Dimples','Sugar','Peaches','Romeo','Juliet','Casanova','Smooch','Blossom','Cupcake','Sweetie','Pumpkin','Angel','Buttercup','Sunshine','Teddy','Marshmallow','Heartthrob','Poppy'];
 const CLASSIC_N=NAMES.length;NAMES.push(...LOVE_NAMES);
 function freeName(){const used=new Set(snakes.map(s=>s.name));const pool=(net.rm?LOVE_NAMES:NAMES.slice(0,CLASSIC_N)).filter(n=>!used.has(n));return pool.length?pool[(Math.random()*pool.length)|0]:'Snek'+((Math.random()*99)|0)}
+/* New bots must appear off every player's screen: their whole body, not just the
+   head, has to be farther than that player's view (which grows as they zoom out).
+   On top of that, a new bot is harmless for a moment while it materializes. */
+const SPAWN_SAFE=1.6;
+const viewR=s=>600/(.85*clamp(Math.pow(10.5/s.r,.55),.5,1.1))+300;
 function spawnBot(initial){
-  let x=0,y=0;
-  for(let t=0;t<30;t++){
-    [x,y]=inCircle(WORLD_R-600);
-    if(player&&player.alive&&Math.hypot(x-player.hx,y-player.hy)<900)continue;
-    if(snakes.some(s=>s.alive&&Math.hypot(x-s.hx,y-s.hy)<300))continue;break;
-  }
   const mass=initial?10+Math.pow(Math.random(),2.4)*D.maxMass:10+Math.pow(Math.random(),4)*D.maxMass*.5;
   const sk=SKINS[1+((Math.random()*(SKINS.length-1))|0)];
-  const s=new Snake(x,y,Math.random()*TAU,mass,sk,freeName(),false);s.id=net.nextBotId++;if(initial)s.age=9;snakes.push(s);return s;
+  const P=[];for(const q of snakes)if(q.alive&&(q.isP||q.isFriend))P.push([q.hx,q.hy,viewR(q)]);
+  let best=null,bestScore=-1e9;
+  for(let t=0;t<40;t++){
+    const[x,y]=inCircle(WORLD_R-600);
+    if(snakes.some(q=>q.alive&&Math.hypot(x-q.hx,y-q.hy)<300))continue;
+    const c=new Snake(x,y,Math.random()*TAU,mass,sk,'',false);if(!P.length){best=c;break}
+    let score=1e9;for(const[px,py,R]of P)for(let i=0;i<c.tx.length;i+=5){const d=Math.hypot(c.tx[i]-px,c.ty[i]-py)-R;if(d<score)score=d}
+    if(score>bestScore){bestScore=score;best=c}if(score>0)break;
+  }
+  if(!best){const[x,y]=inCircle(WORLD_R-600);best=new Snake(x,y,Math.random()*TAU,mass,sk,'',false)}
+  const s=best;s.name=freeName();s.id=net.nextBotId++;if(initial)s.age=9;snakes.push(s);return s;
 }
+const spawning=s=>!s.isP&&!s.isFriend&&s.age<SPAWN_SAFE;
 function newWorld(k,bots){
   dKey=k;D=DIFF[k];snakes=[];foods=[];natCount=0;respawnQ=[];player=null;followBot=null;
   for(let i=0;i<FOOD_TARGET;i++)addNatural();
@@ -550,7 +560,7 @@ function useSkill(){
 }
 function skillFlags(p){p.ghost=skAct.ghost>0;p.turbo=skAct.turbo>0;p.magnet=skAct.magnet>0;p.shield=skAct.shield>0;p.dbl=skAct.double>0}
 function overlapping(p){const R=p.r+40;for(let cy=gi(p.hy-R);cy<=gi(p.hy+R);cy++)for(let cx=gi(p.hx-R);cx<=gi(p.hx+R);cx++){const cell=segGrid.c[cy*GN+cx];
-  for(let k=0;k<cell.length;k+=2){const B=cell[k];if(B===p||!B.alive||(net.rm&&B.isFriend))continue;const i=cell[k+1],dx=B.xs[i]-p.hx,dy=B.ys[i]-p.hy,rr=p.r*.72+B.r*.8+6;if(dx*dx+dy*dy<rr*rr)return true}}return false}
+  for(let k=0;k<cell.length;k+=2){const B=cell[k];if(B===p||!B.alive||(net.rm&&B.isFriend)||spawning(B))continue;const i=cell[k+1],dx=B.xs[i]-p.hx,dy=B.ys[i]-p.hy,rr=p.r*.72+B.r*.8+6;if(dx*dx+dy*dy<rr*rr)return true}}return false}
 function skillTick(dt){
   const p=player;
   for(const k of SK_KEYS){if(!(skAct[k]>0))continue;skAct[k]-=dt;
@@ -699,18 +709,20 @@ function update(dt){
     if(Math.abs(w)>.05){px=s.netX+v/w*(Math.sin(a1)-Math.sin(s.netA));py=s.netY-v/w*(Math.cos(a1)-Math.cos(s.netA))}else{px=s.netX+Math.cos(s.netA)*v*lag;py=s.netY+Math.sin(s.netA)*v*lag}
     s.ta=a1;const k=1-Math.exp(-dt*9);s.hx+=(px-s.hx)*k;s.hy+=(py-s.hy)*k}
   for(const s of snakes)if(s.alive)s.layout();
+  if(player&&player.alive)for(const s of snakes){if(!s.alive||!spawning(s)||s.age<SPAWN_SAFE-.15)continue;
+    const P=player,rr=s.r*.8+P.r*.72+25;for(let i=0;i<s.xs.length;i++){const dx=s.xs[i]-P.hx,dy=s.ys[i]-P.hy;if(dx*dx+dy*dy<rr*rr){s.age=SPAWN_SAFE-.15;break}}}
   loveTick(dt);
 
   segGrid.clear();
   for(const s of snakes)if(s.alive){const xs=s.xs,ys=s.ys;for(let i=0;i<xs.length;i++){const c=segGrid.cell(xs[i],ys[i]);c.push(s,i)}}
   const dead=[];
   for(const A of snakes){
-    if(!A.alive||A.remote)continue;const hx=A.hx,hy=A.hy,ar=A.r;
+    if(!A.alive||A.remote||spawning(A))continue;const hx=A.hx,hy=A.hy,ar=A.r;
     if(hx*hx+hy*hy>(WORLD_R-ar*.6)**2){dead.push([A,null]);continue}
     const R=ar+40;let hit=null;
     for(let cy=gi(hy-R);cy<=gi(hy+R)&&!hit;cy++)for(let cx=gi(hx-R);cx<=gi(hx+R)&&!hit;cx++){
       const cell=segGrid.c[cy*GN+cx];
-      for(let k=0;k<cell.length;k+=2){const B=cell[k];if(B===A||(net.rm&&A.isP&&B.isFriend)||(B.remote&&B.isFriend&&!A.isP))continue;const i=cell[k+1],dx=B.xs[i]-hx,dy=B.ys[i]-hy;
+      for(let k=0;k<cell.length;k+=2){const B=cell[k];if(B===A||(net.rm&&A.isP&&B.isFriend)||(B.remote&&B.isFriend&&!A.isP)||spawning(B))continue;const i=cell[k+1],dx=B.xs[i]-hx,dy=B.ys[i]-hy;
         const rr=i===0?(ar+B.r)*.7:ar*.72+B.r*.8;
         if(dx*dx+dy*dy<rr*rr){if(i===0&&A.mass>B.mass&&!B.ghost)continue;hit=B;break}}
     }
@@ -719,7 +731,7 @@ function update(dt){
   // In a room, the bots belong to the host, but each phone decides when a bot runs
   // into its OWN snake (it sees its own body exactly) and tells the host.
   if(net.on&&!net.host&&player&&player.alive){const P=player;
-    for(const A of snakes){if(!A.alive||!A.remote||A.isFriend)continue;const hx=A.hx,hy=A.hy,R=A.r+40;let hit=false;
+    for(const A of snakes){if(!A.alive||!A.remote||A.isFriend||spawning(A))continue;const hx=A.hx,hy=A.hy,R=A.r+40;let hit=false;
       for(let cy=gi(hy-R);cy<=gi(hy+R)&&!hit;cy++)for(let cx=gi(hx-R);cx<=gi(hx+R)&&!hit;cx++){const cell=segGrid.c[cy*GN+cx];
         for(let k=0;k<cell.length;k+=2){if(cell[k]!==P)continue;const i=cell[k+1],dx=P.xs[i]-hx,dy=P.ys[i]-hy,rr=i===0?(A.r+P.r)*.7:A.r*.72+P.r*.8;
           if(dx*dx+dy*dy<rr*rr){if(i===0&&A.mass>P.mass&&!P.ghost)continue;hit=true;break}}}
@@ -747,7 +759,7 @@ function update(dt){
 /* ---------- rendering ---------- */
 function drawSnake(s,vx0,vy0,vx1,vy1){
   const xs=s.xs,ys=s.ys,n=xs.length,r=s.r,spr=s.skin.spr,L=spr.length,m=r*2.4;
-  const fade=s.age<.8?s.age/.8:1;
+  const fade=spawning(s)?.22+.38*(s.age/SPAWN_SAFE)+.12*Math.sin(time*16):s.age<.8?s.age/.8:1;
   if(s.boost){
     const g=s.turbo?GOLD_GLOW:getGlow(s.skin),G=g.length,gr=r*(s.turbo?2.8:2.3);ctx.globalCompositeOperation='lighter';ctx.globalAlpha=.55*fade*(.75+.25*Math.sin(time*18));
     for(let i=0;i<n;i+=3){const x=xs[i],y=ys[i];if(x<vx0-m||x>vx1+m||y<vy0-m||y>vy1+m)continue;ctx.drawImage(g[i%G],x-gr,y-gr,gr*2,gr*2)}
@@ -937,7 +949,7 @@ const SFX={
 function roomTransport(room,code){
   return (async()=>{
     let r=room;try{r=await room.join('noodle-'+code.toLowerCase())}catch(e){r=room}
-    return{
+    return{cap:3900,
       me(){const p=r.peers().find(p=>p.isMe&&p.sameTab);return p?p.peer:null},
       peers(){const now=Date.now();return r.peers().filter(p=>p.kind==='viewer').map(p=>({id:p.peer,st:p.presence&&p.presence.g,me:p.isMe&&p.sameTab,age:now-p.updatedAt}))},
       send(st){r.presence({g:st}).catch(()=>{})},
@@ -1148,7 +1160,7 @@ function netTick(){
     net.dead=net.dead.filter(e=>time-e[2]<3);for(const[k,t]of net.bkDone)if(time-t>15)net.bkDone.delete(k);
     st.h=1;st.he=net.he;st.dd=net.dead.map(e=>e[3]?[e[0],e[1],e[3]]:[e[0],e[1]]);
     st.bt=snakes.filter(s=>!s.isP&&!s.remote&&s.alive).sort((a,b)=>b.mass-a.mass).map(s=>[s.id,Math.round(s.hx),Math.round(s.hy),Math.round(s.a*100),Math.round(s.mass),s.boost?1:0,SKINS.indexOf(s.skin),NAMES.indexOf(s.name)]);
-    while(st.bt.length&&JSON.stringify(st).length>3900)st.bt.pop();
+    const cap=t.cap||0;while(cap&&st.bt.length&&JSON.stringify(st).length>cap)st.bt.pop();
   }
   t.send(st);
 }
@@ -1289,7 +1301,7 @@ $('#oMenu').onclick=goMenu;
 
 /* ---------- boot ---------- */
 newWorld(dKey);goMenu();
-if(/[?&](bc\b|mq=)/.test(location.search))window.__dbg={net,get player(){return player},get snakes(){return snakes},get kills(){return kills},get foods(){return foods.length},kill,trapCheck,get love(){return love},giveSkill,useSkill,get skAct(){return skAct},get skInv(){return skInv},get skRevive(){return skRevive},get orbs(){return orbs}};
+if(/[?&](bc\b|mq=)/.test(location.search))window.__dbg={net,get player(){return player},get snakes(){return snakes},get kills(){return kills},get foods(){return foods.length},kill,trapCheck,get love(){return love},giveSkill,useSkill,spawnBot,get skAct(){return skAct},get skInv(){return skInv},get skRevive(){return skRevive},get orbs(){return orbs}};
 {const hm=location.hash.match(/^#room-([a-z0-9]{4})$/i);if(hm)openMP(hm[1].toUpperCase())}
 let last=performance.now();
 function frame(now){
