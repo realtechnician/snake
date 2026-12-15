@@ -14,6 +14,7 @@ A free, single-file snake arena game for phones and desktop browsers.
   - Magnet (10s): pulls in food from much farther away.
   - Shield (20s): survives one crash (or the arena wall) and gives you a moment of Ghost to escape.
   - Double (10s): food counts twice.
+  - Revive (rare): works by itself, with no button needed. The next time you crash, you come back at a safe spot (or beside your partner in Romantic mode) with your full length and 3 seconds of Ghost. You can hold one at a time. One golden Revive star is always somewhere in the arena (bigger on the minimap); other stars and takedowns have a small chance to give one.
   - In rooms, your friends see your Ghost, Shield, Turbo and Magnet effects.
 - Rooms: each phone decides when a bot runs into its own snake and tells the host, so bots no longer slip through the joining player's body. Other snakes' movement is predicted along their curve, using each message's send time, so late messages no longer make them jerk backwards.
 - Original synthesized music and sound effects (boosting plays a soft harp-like twinkle) (toggle in Settings or the pause menu).
