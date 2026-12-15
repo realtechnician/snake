@@ -188,13 +188,16 @@ body.love #roomChip{background:linear-gradient(90deg,rgba(255,77,141,.88),rgba(1
 .confetti{position:absolute;top:-12px;width:9px;height:14px;border-radius:2px;pointer-events:none;z-index:5}
 @media (prefers-reduced-motion:reduce){.screen::before,.logo,.logo span,.beam::after,.btn.big::after,.corner svg,#bond,#loveBtn svg,#roomChip::before{animation:none!important}}
 .beam{position:relative}
-#skillBtn{pointer-events:auto;position:absolute;bottom:calc(env(safe-area-inset-bottom,0px) + 132px);width:68px;height:68px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 50% 40%,rgba(255,255,255,.16),rgba(12,14,22,.7));border:2px solid var(--sc,#fff);box-shadow:0 0 20px var(--sc,#fff),inset 0 0 12px rgba(255,255,255,.12);animation:skpulse 1.4s ease-in-out infinite;transition:transform .1s}
-#skillBtn:active{transform:scale(.9)}
-#skillBtn.left{left:max(34px,env(safe-area-inset-left,0px))}
-#skillBtn.right{right:max(34px,env(safe-area-inset-right,0px))}
-#skillBtn b{position:absolute;top:-6px;right:-6px;min-width:24px;height:24px;padding:0 5px;border-radius:12px;background:#ff3d6e;font-size:14px;line-height:24px;text-align:center;box-shadow:0 2px 6px rgba(0,0,0,.4)}
+#skills{position:absolute;bottom:calc(env(safe-area-inset-bottom,0px) + 132px);display:flex;flex-direction:column-reverse;gap:10px;pointer-events:none}
+#skills.left{left:max(38px,env(safe-area-inset-left,0px))}
+#skills.right{right:max(38px,env(safe-area-inset-right,0px))}
+#skills button{pointer-events:auto;position:relative;width:60px;height:60px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 50% 40%,rgba(255,255,255,.16),rgba(12,14,22,.7));border:2px solid var(--sc,#fff);box-shadow:0 0 16px var(--sc,#fff),inset 0 0 12px rgba(255,255,255,.12);animation:skpulse 1.4s ease-in-out infinite;transition:transform .1s}
+#skills button:active{transform:scale(.9)}
+#skills button.rev{animation:none;opacity:.85;border-style:dashed}
+#skills b{position:absolute;top:-6px;right:-6px;min-width:22px;height:22px;padding:0 5px;border-radius:11px;background:#ff3d6e;font-size:13px;line-height:22px;text-align:center;box-shadow:0 2px 6px rgba(0,0,0,.4)}
+#skills kbd{position:absolute;bottom:-6px;left:-6px;min-width:22px;height:22px;padding:0 4px;border-radius:6px;background:#fff;color:#1f2430;font:700 13px/22px Fredoka,system-ui,sans-serif;text-align:center;box-shadow:0 2px 0 rgba(0,0,0,.35)}
 @keyframes skpulse{50%{box-shadow:0 0 34px var(--sc,#fff),inset 0 0 12px rgba(255,255,255,.12)}}
-#skAct{position:absolute;bottom:calc(env(safe-area-inset-bottom,0px) + 234px);display:flex;flex-direction:column-reverse;gap:6px;pointer-events:none}
+#skAct{position:absolute;bottom:calc(env(safe-area-inset-bottom,0px) + 140px);display:flex;flex-direction:column-reverse;gap:6px;pointer-events:none}
 #skAct.left{left:max(16px,env(safe-area-inset-left,0px));align-items:flex-start}
 #skAct.right{right:max(16px,env(safe-area-inset-right,0px));align-items:flex-end}
 #skAct div{position:relative;display:flex;align-items:center;gap:5px;padding:3px 10px 5px 5px;border-radius:12px;background:rgba(12,14,22,.62);border:1px solid rgba(255,255,255,.1);font-size:14px;overflow:hidden}
@@ -217,7 +220,7 @@ body.love #roomChip{background:linear-gradient(90deg,rgba(255,77,141,.88),rgba(1
     <div id="bond" hidden>&#9829; Together: double growth</div>
     <div id="notes" hidden></div>
     <button id="loveBtn" hidden aria-label="Send a love note"><svg width="34" height="34" viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.5 2.9 4.5 6.6 4.5c2.2 0 3.9 1.3 5.4 3.2 1.5-1.9 3.2-3.2 5.4-3.2 3.7 0 5.7 4 4.2 7.3C19.5 16.4 12 21 12 21z" fill="#fff"/></svg></button>
-    <button id="skillBtn" class="left" hidden aria-label="Use skill"></button>
+    <div id="skills" class="left"></div>
     <div id="skAct" class="left"></div>
     <div id="boost" class="left" aria-label="Boost"><svg width="44" height="44" viewBox="0 0 44 44" fill="none" stroke="rgba(255,255,255,.75)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M10 22 22 11l12 11"/><path d="M10 34 22 23l12 11"/></svg></div>
   </div>
@@ -302,6 +305,7 @@ body.love #roomChip{background:linear-gradient(90deg,rgba(255,77,141,.88),rgba(1
       <div id="oScore">0</div>
       <div class="stats"><div><b id="oRank">#1</b><small>Rank</small></div><div><b id="oKills">0</b><small>Takedowns</small></div><div><b id="oTime">0:00</b><small>Time</small></div></div>
       <div class="best" id="oBest"></div>
+      <button class="btn big" id="oRevive" hidden style="--c:#ff9a3d"></button>
       <button class="btn big" id="oAgain" style="--c:var(--easy)">Play again</button>
       <button class="btn" id="oMenu" style="--c:var(--plum)">Menu</button>
     </div>
@@ -535,7 +539,7 @@ function kill(A,B,heart){
   if(bonus)trapReward(bonus,A.hx,A.hy);
   if(B)B.kills++;
   if(A===followBot)followBot=null;
-  if(A.isP){A.mass_final=A.mass;state='dying';skInv=[];skAct={};skRevive=false;skillFlags(A);skKey='~';skillUI();deathT=0;deathBy=B?B.name:'';net.myKb=B&&B.isFriend?B.peer:'';lastRank=rankOf(A);boostHeld=false;$('#boost').classList.remove('on');SFX.die()}
+  if(A.isP){A.mass_final=A.mass;state='dying';revivePack=skRevive?{mass:A.mass,inv:{...skInv},kills,tAlive}:null;skInv={};skAct={};skRevive=false;skillFlags(A);skKey='~';skillUI();deathT=0;deathBy=B?B.name:'';net.myKb=B&&B.isFriend?B.peer:'';lastRank=rankOf(A);boostHeld=false;$('#boost').classList.remove('on');SFX.die()}
   else{if(!A.remote){respawnQ.push(rnd(1.5,4));if(net.on&&net.host)net.dead.push([A.id,B?(B.isP?net.me:(B.isFriend?B.peer:'')):'',time,bonus])}
     if(B&&B.isP){if(bonus)kills++;else gotKill(A.name,A.mass)}}
 }
@@ -544,17 +548,21 @@ function gotKill(name,m){kills++;SFX.kill();
   if(player&&player.alive&&(big||Math.random()<.2))giveSkill(pickSkill(),(big?'Big takedown! ':'Takedown! ')+name+' dropped ');
   else toast('You took down '+name+'!')}
 
-let skRevive=false,orbs=[],skInv=[],skAct={},skGrace=0,skUi=0,skFx=[],skKey='',skHint=false;
-const ORB_N=18;
+let skRevive=false,revivePack=null,reviveT=0,orbs=[],skInv={},skAct={},skGrace=0,skUi=0,skFx=[],skKey='',skHint=false;
+const ORB_N=18,SK_MAX=5;
+const SK_KEY={turbo:'T',ghost:'G',magnet:'M',shield:'S',double:'X',revive:'R'};
+const KEY_SK={KeyT:'turbo',Digit1:'turbo',KeyG:'ghost',Digit2:'ghost',KeyM:'magnet',Digit3:'magnet',KeyS:'shield',Digit4:'shield',KeyX:'double',Digit5:'double'};
+const PC=(()=>{try{return matchMedia('(hover:hover) and (pointer:fine)').matches}catch(e){return false}})();
 function newOrb(rev){const[x,y]=inCircle(WORLD_R-250);return{x,y,k:rev||Math.random()<.04?'revive':SK_KEYS[(Math.random()*SK_KEYS.length)|0],ph:Math.random()*TAU}}
 function giveSkill(k,prefix){
   if(k==='revive'){if(!skRevive){skRevive=true;skUi=0;SFX.revive(true);toast('Rare Revive! You\u2019ll come back once after a crash');return}k=SK_KEYS[(Math.random()*SK_KEYS.length)|0]}
-  const S=SKILLS[k];SFX.pick();
-  if(skInv.length>=3){skInv.push(k);useSkill();return}
-  skInv.push(k);toast((prefix||'You got ')+S.name+'! '+(skHint?'':'Tap the glowing button'));skHint=true;skUi=0;
+  const S=SKILLS[k];SFX.pick();skUi=0;
+  if((skInv[k]||0)>=SK_MAX){toast(S.name+' is full ('+SK_MAX+')');return}
+  skInv[k]=(skInv[k]||0)+1;toast((prefix||'You got ')+S.name+'! '+(PC?'Press '+SK_KEY[k]+' to use it':(skHint?'':'Tap it to use it')));skHint=true;
 }
-function useSkill(){
-  if(!player||!player.alive||!skInv.length)return;const k=skInv.shift(),S=SKILLS[k];
+function useSkill(k){
+  if(!player||!player.alive||!SKILLS[k]||k==='revive')return;if(!(skInv[k]>0)){if(PC)toast('No '+SKILLS[k].name+' yet');return}
+  skInv[k]--;const S=SKILLS[k];
   skAct[k]=Math.max(skAct[k]||0,0)+S.dur;if(k==='ghost')skGrace=0;
   skFx.push({x:player.hx,y:player.hy,t:0,c:S.col,s:player.r});SFX.use(k);toast(S.name+': '+S.desc);skUi=0;skillFlags(player);
 }
@@ -575,31 +583,26 @@ function shieldSave(p,B){
   if(!B){p.a=p.ta=Math.atan2(-p.hy,-p.hx);const d=Math.hypot(p.hx,p.hy),lim=WORLD_R-p.r*2;if(d>lim){p.hx*=lim/d;p.hy*=lim/d}}
   skFx.push({x:p.hx,y:p.hy,t:0,c:SKILLS.shield.col,s:p.r*1.5});SFX.shield();toast('Shield saved you!');return true;
 }
-/* Revive: instead of dying, come back at a safe spot (or beside your partner)
-   with your full length and 3 seconds of Ghost. */
-function reviveSave(p,B){
-  if(!skRevive)return false;skRevive=false;
-  skFx.push({x:p.hx,y:p.hy,t:0,c:SKILLS.revive.col,s:p.r*1.5});burst(p.hx,p.hy,26);
-  let px=0,py=0,near=null,bestD=-1;
-  if(net.on&&net.rm)near=snakes.find(s=>s.isFriend&&s.alive)||null;
-  if(near){px=clamp(near.hx-Math.sin(near.a)*180,-WORLD_R*.85,WORLD_R*.85);py=clamp(near.hy+Math.cos(near.a)*180,-WORLD_R*.85,WORLD_R*.85)}
-  else for(let t=0;t<30;t++){const[x,y]=inCircle(WORLD_R*.7);let md=1e9;for(const s of snakes){if(s===p)continue;for(let i=0;i<s.xs.length;i+=3){const d=Math.hypot(s.xs[i]-x,s.ys[i]-y);if(d<md)md=d}}if(md>bestD){bestD=md;px=x;py=y}if(md>700)break}
-  const n=new Snake(px,py,near?near.a:Math.atan2(-py,-px)+rnd(-.8,.8),p.mass,p.skin,p.name,true);
-  Object.assign(p,{hx:n.hx,hy:n.hy,a:n.a,ta:n.a,tx:n.tx,ty:n.ty,t0:0,boost:false});p.layout();
-  cam.x=p.hx;cam.y=p.hy;stick.id=null;
-  skAct.ghost=Math.max(skAct.ghost||0,3);skGrace=0;skillFlags(p);net.sp++;net.myKb='';
-  skFx.push({x:p.hx,y:p.hy,t:0,c:SKILLS.revive.col,s:p.r*1.5});burst(p.hx,p.hy,26);SFX.revive();toast('Revived! '+(B?'You hit '+B.name+', ':'')+'back with your full length');
-  return true;
-}
+/* Revive (rare) is never used by itself: after a crash, the game-over screen offers
+   "Revive (R)" for a few seconds. It brings you back with your full length, your
+   other skills and 3 seconds of Ghost (beside your partner in Romantic rooms). */
+function reviveTick(dt){reviveT-=dt;const b=$('#oRevive');
+  if(reviveT<=0){revivePack=null;b.hidden=true;return}
+  const txt='Revive'+(PC?' (R)':'')+' \u00b7 '+Math.ceil(reviveT)+'s';if(b.textContent!==txt)b.textContent=txt}
+function doRevive(){if(state!=='over'||!revivePack)return;const pk=revivePack;revivePack=null;$('#oRevive').hidden=true;spawnPlayer(pk);
+  skFx.push({x:player.hx,y:player.hy,t:0,c:SKILLS.revive.col,s:player.r*1.5});burst(player.hx,player.hy,26);SFX.revive();toast('Revived with your full length!')}
 function skillUI(){
-  const btn=$('#skillBtn'),k=skInv[0],key=(state==='play'&&k?k+skInv.length:'');
-  if(key!==skKey){skKey=key;btn.hidden=!key;if(key){btn.style.setProperty('--sc',SKILLS[k].col);btn.innerHTML=skIcon(k,36)+(skInv.length>1?'<b>'+skInv.length+'</b>':'')}}
+  let key='';if(state==='play'){for(const k of SK_KEYS)if(skInv[k]>0)key+=k+skInv[k];if(skRevive)key+='R'}
+  if(key!==skKey){skKey=key;let h='';
+    if(key){for(const k of SK_KEYS)if(skInv[k]>0)h+=`<button data-k="${k}" style="--sc:${SKILLS[k].col}" aria-label="Use ${SKILLS[k].name}">${skIcon(k,30)}${skInv[k]>1?'<b>'+skInv[k]+'</b>':''}${PC?'<kbd>'+SK_KEY[k]+'</kbd>':''}</button>`;
+      if(skRevive)h+=`<button data-k="revive" class="rev" style="--sc:${SKILLS.revive.col}" aria-label="Revive ready">${skIcon('revive',30)}${PC?'<kbd>R</kbd>':''}</button>`}
+    $('#skills').innerHTML=h}
   let h='';for(const a of SK_KEYS){const t=skAct[a];if(!(t>0))continue;const S=SKILLS[a];
     h+=`<div class="${t<1.2&&a!=='shield'?'end':''}" style="--sc:${S.col}">${skIcon(a,18)}${S.name} ${a==='shield'?'':Math.ceil(t)+'s'}<i style="width:${Math.min(100,t/S.dur*100).toFixed(0)}%"></i></div>`}
-  if(skRevive&&state==='play')h+=`<div style="--sc:${SKILLS.revive.col}">${skIcon('revive',18)}Revive ready<i style="width:100%"></i></div>`;
   const el=$('#skAct');if(el.innerHTML!==h)el.innerHTML=h;
 }
-$('#skillBtn').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();useSkill()});
+$('#skills').addEventListener('pointerdown',e=>{const b=e.target.closest&&e.target.closest('button');if(!b)return;e.preventDefault();e.stopPropagation();
+  if(b.dataset.k==='revive')toast('Revive is offered after a crash'+(PC?' (press R)':''));else useSkill(b.dataset.k)});
 function rankOf(p){let r=1;for(const s of snakes)if(s!==p&&(s.alive||s===p)&&s.mass>p.mass)r++;return r}
 
 /* ---------- bot brain ---------- */
@@ -673,7 +676,9 @@ const bb=$('#boost');
 bb.addEventListener('pointerdown',e=>{e.preventDefault();boostHeld=true;bb.classList.add('on');try{bb.setPointerCapture(e.pointerId)}catch(_){}});
 const bUp=()=>{boostHeld=false;bb.classList.remove('on')};
 bb.addEventListener('pointerup',bUp);bb.addEventListener('pointercancel',bUp);bb.addEventListener('lostpointercapture',bUp);
-addEventListener('keydown',e=>{if(e.target&&e.target.tagName==='INPUT')return;keys[e.code]=true;if(e.code==='Space')e.preventDefault();if((e.code==='Escape'||e.code==='KeyP')&&state==='play')openPause()});
+addEventListener('keydown',e=>{if(e.target&&e.target.tagName==='INPUT')return;keys[e.code]=true;if(e.code==='Space')e.preventDefault();if((e.code==='Escape'||e.code==='KeyP')&&state==='play')openPause();
+  if(!e.repeat&&state==='play'&&KEY_SK[e.code])useSkill(KEY_SK[e.code]);
+  if(!e.repeat&&e.code==='KeyR'){if(state==='over')doRevive();else if(state==='play'&&skRevive)toast('Revive is offered after a crash')}});
 addEventListener('keyup',e=>{keys[e.code]=false});
 addEventListener('contextmenu',e=>e.preventDefault());
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play'&&!net.on)openPause();if(AU.ctx){if(document.hidden)AU.ctx.suspend().catch(()=>{});else AU.ctx.resume().catch(()=>{})}});
@@ -689,7 +694,6 @@ function steerPlayer(dt){
   if(keys.ArrowRight||keys.KeyD){p.ta=p.a+.6;steering=true}
   steerFade=steering?Math.min(1,steerFade+dt*6):Math.max(0,steerFade-dt*2);
   p.boost=(boostHeld||mouseDown||keys.Space||keys.ArrowUp||keys.KeyW)&&p.mass>MIN_BOOST;if(p.turbo)p.boost=true;
-  if(keys.KeyE||keys.ShiftLeft||keys.ShiftRight){keys.KeyE=keys.ShiftLeft=keys.ShiftRight=false;useSkill()}
 }
 
 /* ---------- simulation ---------- */
@@ -736,7 +740,7 @@ function update(dt){
         for(let k=0;k<cell.length;k+=2){if(cell[k]!==P)continue;const i=cell[k+1],dx=P.xs[i]-hx,dy=P.ys[i]-hy,rr=i===0?(A.r+P.r)*.7:A.r*.72+P.r*.8;
           if(dx*dx+dy*dy<rr*rr){if(i===0&&A.mass>P.mass&&!P.ghost)continue;hit=true;break}}}
       if(hit){net.claimed.set(A.id,time);net.claims.push([A.id,time]);net.reps.delete('b:'+A.id);dead.push([A,P])}}}
-  for(const[A,B]of dead)if(A.alive&&!(A.isP&&(shieldSave(A,B)||reviveSave(A,B))))kill(A,B);
+  for(const[A,B]of dead)if(A.alive&&!(A.isP&&shieldSave(A,B)))kill(A,B);
 
   if(++fgTick%3===0||fgTick<3){foodGrid.clear();for(const f of foods)foodGrid.cell(f.x,f.y).push(f)}
   for(const S of snakes){
@@ -753,6 +757,7 @@ function update(dt){
   if(!net.on||net.host)for(let i=respawnQ.length-1;i>=0;i--){respawnQ[i]-=dt;if(respawnQ[i]<=0){respawnQ.splice(i,1);spawnBot(false).layout()}}
 
   if(state==='dying'){deathT+=dt;if(deathT>1.5)showOver()}
+  if(state==='over'&&revivePack)reviveTick(dt);
   lbT-=dt;if(lbT<=0){lbT=.35;refreshBoard()}
 }
 
@@ -1196,15 +1201,15 @@ let toastT=0;function toast(msg){const t=$('#toast');t.textContent=msg;t.classLi
 const show=(id,on)=>{$(id).hidden=!on};
 function bestLine(){const b=DKEYS.map(k=>DIFF[k].label+' '+store.get('best_'+k,0)).join('  ·  ');{const cb=store.get('coupleBest',0)|0;$('#bestLine').textContent='Best: '+b+(cb?'  \u00b7  Couple \u2665 '+cb:'')}}
 function goMenu(){document.body.classList.remove('love');if(net.on){netLeave();newWorld(dKey)}state='menu';player=null;AU.mode='menu';['#hud','#diff','#pause','#over','#mp'].forEach(i=>show(i,false));show('#home',true);bestLine()}
-function startGame(){document.body.classList.remove('love');if(net.on)netLeave();newWorld(dKey);spawnPlayer()}
-function spawnPlayer(){
+function startGame(){document.body.classList.remove('love');revivePack=null;if(net.on)netLeave();newWorld(dKey);spawnPlayer()}
+function spawnPlayer(pk){
   let px=0,py=0,bestD=-1,near=null;
   if(net.on&&net.rm)near=snakes.find(s=>s.isFriend&&s.alive)||null;
   if(near){const sd=Math.random()<.5?-1:1;px=clamp(near.hx+Math.cos(near.a+sd*Math.PI/2)*170-Math.cos(near.a)*60,-WORLD_R*.85,WORLD_R*.85);py=clamp(near.hy+Math.sin(near.a+sd*Math.PI/2)*170-Math.sin(near.a)*60,-WORLD_R*.85,WORLD_R*.85)}
   else for(let t=0;t<40;t++){const[x,y]=inCircle(WORLD_R*.6);let md=1e9;for(const s of snakes)for(let i=0;i<s.xs.length;i+=3)md=Math.min(md,Math.hypot(s.xs[i]-x,s.ys[i]-y));if(md>bestD){bestD=md;px=x;py=y}if(md>500)break}
-  player=new Snake(px,py,near?near.a:Math.random()*TAU,10,SKINS[settings.skin]||SKINS[0],'You',true);snakes.push(player);
-  cam.x=player.hx;cam.y=player.hy;hudShown=hudTarget=10;skInv=[];skAct={};skRevive=false;skGrace=0;skKey='~';skillUI();kills=0;tAlive=0;steerFade=0;stick.id=null;boostHeld=false;mouseDown=false;net.sp++;net.myKb='';deathBy='';
-  $('#lvl').textContent=net.on?(net.rm?'\u2665 ':'')+'ROOM '+net.code:D.label.toUpperCase();$('#loveBtn').hidden=!(net.on&&net.rm);love.kissT=time-10;bb.className=settings.side;$('#skillBtn').className=$('#skAct').className=settings.side;$('#roomChip').hidden=!net.on;
+  player=new Snake(px,py,near?near.a:Math.random()*TAU,pk?pk.mass:10,SKINS[settings.skin]||SKINS[0],'You',true);snakes.push(player);
+  cam.x=player.hx;cam.y=player.hy;hudShown=hudTarget=Math.floor(player.mass);skInv=pk?{...pk.inv}:{};skAct=pk?{ghost:3}:{};skRevive=false;revivePack=null;$('#oRevive').hidden=true;skGrace=0;skillFlags(player);skKey='~';skillUI();kills=pk?pk.kills:0;tAlive=pk?pk.tAlive:0;steerFade=0;stick.id=null;boostHeld=false;mouseDown=false;net.sp++;net.myKb='';deathBy='';
+  $('#lvl').textContent=net.on?(net.rm?'\u2665 ':'')+'ROOM '+net.code:D.label.toUpperCase();$('#loveBtn').hidden=!(net.on&&net.rm);love.kissT=time-10;bb.className=settings.side;$('#skills').className=settings.side;$('#skAct').className=settings.side==='left'?'right':'left';$('#roomChip').hidden=!net.on;
   ['#home','#diff','#over','#pause','#mp'].forEach(i=>show(i,false));show('#hud',true);state='play';lbT=0;AU.mode=net.on&&net.rm?'love':'game';SFX.start();if(near)toast('Back beside '+near.name+' \u2665');
 }
 function openPause(){$('#pTitle').textContent=net.on?'Menu':'Paused';$('#pQuit').textContent=net.on?'Leave room':'Quit to menu';$('#pResume').textContent=net.on?'Back to game':'Resume';if(!net.on)state='paused';show('#pause',true)}
@@ -1215,6 +1220,7 @@ function showOver(){
   countUp($('#oScore'),sc,900);$('#oRank').textContent='#'+lastRank;$('#oKills').textContent=kills;
   const t=Math.floor(tAlive);$('#oTime').textContent=Math.floor(t/60)+':'+String(t%60).padStart(2,'0');
   $('#oBest').textContent=net.on?(net.rm?'\u2665 Couple best: '+love.best+(love.celebrated?' (new record!)':'')+(love.traps?' \u00b7 Heart traps: '+love.traps:''):'Room '+net.code+' \u00b7 '+net.online+' online'):(sc>=best&&sc>10?'New best! ':'Best ')+'on '+D.label+': '+best;show('#over',true);
+  if(revivePack){reviveT=8;reviveTick(0);$('#oRevive').hidden=false}else $('#oRevive').hidden=true;
   if(net.on?(net.rm&&love.celebrated&&!love.confettiDone&&(love.confettiDone=true)):(sc>=best&&sc>10))setTimeout(()=>confetti(70),350);
 }
 
@@ -1238,7 +1244,7 @@ const HOW=[
   ['Drag your thumb anywhere to steer. Your snake turns smoothly toward the way you drag.',`<rect width="320" height="220" fill="#181a22"/><path d="M220 120 C190 120 180 80 150 80" fill="none" stroke="#7b6cff" stroke-width="24" stroke-linecap="round"/><circle cx="144" cy="80" r="14" fill="#2ee6a6"/><circle cx="140" cy="74" r="5" fill="#fff"/><circle cx="140" cy="86" r="5" fill="#fff"/><circle cx="138" cy="74" r="2.6" fill="#111"/><circle cx="138" cy="86" r="2.6" fill="#111"/><path d="M118 74l-8 6 8 6" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="90" cy="165" r="38" fill="none" stroke="rgba(255,255,255,.3)" stroke-width="3"/><circle cx="62" cy="165" r="14" fill="rgba(255,255,255,.45)"/><path d="M86 165h-18" stroke="#fff" stroke-width="4" stroke-linecap="round"/>`],
   ['Hold the boost button to speed up. Boosting burns a little of your length.',`<rect width="320" height="220" fill="#181a22"/><path d="M70 160 C120 160 150 90 230 70" fill="none" stroke="#ff3d6e" stroke-width="22" stroke-linecap="round" opacity=".9"/><circle cx="236" cy="68" r="13" fill="#ff3d6e"/><circle cx="240" cy="62" r="4.5" fill="#fff"/><circle cx="240" cy="74" r="4.5" fill="#fff"/><circle cx="242" cy="62" r="2.4" fill="#111"/><circle cx="242" cy="74" r="2.4" fill="#111"/>${[[60,170],[48,176],[36,172]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="5" fill="#ff9fb4"/>`).join('')}<rect x="226" y="128" width="70" height="70" rx="20" fill="rgba(255,255,255,.22)"/><path d="M246 166l15-13 15 13M246 182l15-13 15 13" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`],
   ['If your head touches another snake, you’re out and your body bursts into dots. Make others crash into you, then feast!',`<rect width="320" height="220" fill="#181a22"/><path d="M30 110 C90 60 150 160 290 110" fill="none" stroke="#22d3ff" stroke-width="26" stroke-linecap="round"/>${Array.from({length:14},(_,i)=>{const x=60+i*12,y=170-Math.sin(i/2)*14;return`<circle cx="${x}" cy="${y}" r="7" fill="${['#ff5f6d','#ffc371','#4be3c1'][i%3]}" opacity=".95"/><circle cx="${x}" cy="${y}" r="12" fill="${['#ff5f6d','#ffc371','#4be3c1'][i%3]}" opacity=".25"/>`}).join('')}<circle cx="236" cy="170" r="12" fill="#ff3d6e"/><circle cx="231" cy="165" r="4" fill="#fff"/><circle cx="231" cy="175" r="4" fill="#fff"/><circle cx="229" cy="165" r="2.2" fill="#111"/><circle cx="229" cy="175" r="2.2" fill="#111"/><path d="M248 170h22" stroke="#ff3d6e" stroke-width="20" stroke-linecap="round"/>`]
-  ['Take down big snakes or grab the glowing stars to earn skills, then tap the glowing button to use one: Turbo, Ghost, Magnet, Shield or Double. Rare Revive works by itself: it brings you back once after a crash.',`<rect width="320" height="220" fill="#181a22"/>${[...SK_KEYS,'revive'].map((k,i)=>`<g transform="translate(${32+i*51} 84)"><circle cx="0" cy="0" r="22" fill="#1b1d2a" stroke="${SKILLS[k].col}" stroke-width="4"/><g transform="translate(-12 -12)">${k==='double'?`<text x="12" y="17" text-anchor="middle" font-family="Fredoka,system-ui,sans-serif" font-weight="700" font-size="14" fill="${SKILLS[k].col}">x2</text>`:`<path d="${SK_PATH[k]}" fill="${SKILLS[k].col}" fill-rule="evenodd"/>`}</g><text y="46" text-anchor="middle" font-family="Fredoka,system-ui,sans-serif" font-weight="600" font-size="12" fill="#fff">${SKILLS[k].name}</text></g>`).join('')}`]
+  ['Take down big snakes or grab the glowing stars to earn skills, then tap one to use it: Turbo, Ghost, Magnet, Shield or Double. On a computer press T, G, M, S or X (or 1 to 5). With a rare Revive, after a crash tap Revive (or press R) to come back.',`<rect width="320" height="220" fill="#181a22"/>${[...SK_KEYS,'revive'].map((k,i)=>`<g transform="translate(${32+i*51} 84)"><circle cx="0" cy="0" r="22" fill="#1b1d2a" stroke="${SKILLS[k].col}" stroke-width="4"/><g transform="translate(-12 -12)">${k==='double'?`<text x="12" y="17" text-anchor="middle" font-family="Fredoka,system-ui,sans-serif" font-weight="700" font-size="14" fill="${SKILLS[k].col}">x2</text>`:`<path d="${SK_PATH[k]}" fill="${SKILLS[k].col}" fill-rule="evenodd"/>`}</g><text y="46" text-anchor="middle" font-family="Fredoka,system-ui,sans-serif" font-weight="600" font-size="12" fill="#fff">${SKILLS[k].name}</text></g>`).join('')}`]
 ];
 let howI=0;
 function howPage(i){howI=clamp(i,0,HOW.length-1);$('#howText').textContent=HOW[howI][0];$('#howPic').innerHTML=HOW[howI][1];
@@ -1297,11 +1303,11 @@ $('#roomChip').onclick=()=>{
   if(navigator.share&&link)navigator.share({title:'Noodle Arena',text:'Join my Noodle Arena room: '+net.code,url:link}).catch(e=>{if(!e||e.name!=='AbortError')copy()});else copy()};
 document.addEventListener('pointerdown',auInit,true);document.addEventListener('keydown',auInit,true);
 document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('button'))SFX.click()},true);
-$('#oMenu').onclick=goMenu;
+$('#oMenu').onclick=goMenu;$('#oRevive').onclick=doRevive;
 
 /* ---------- boot ---------- */
 newWorld(dKey);goMenu();
-if(/[?&](bc\b|mq=)/.test(location.search))window.__dbg={net,get player(){return player},get snakes(){return snakes},get kills(){return kills},get foods(){return foods.length},kill,trapCheck,get love(){return love},giveSkill,useSkill,spawnBot,get skAct(){return skAct},get skInv(){return skInv},get skRevive(){return skRevive},get orbs(){return orbs}};
+if(/[?&](bc\b|mq=)/.test(location.search))window.__dbg={net,get player(){return player},get snakes(){return snakes},get kills(){return kills},get foods(){return foods.length},kill,trapCheck,get love(){return love},giveSkill,useSkill,spawnBot,get skAct(){return skAct},get skInv(){return skInv},get skRevive(){return skRevive},doRevive,get orbs(){return orbs}};
 {const hm=location.hash.match(/^#room-([a-z0-9]{4})$/i);if(hm)openMP(hm[1].toUpperCase())}
 let last=performance.now();
 function frame(now){
